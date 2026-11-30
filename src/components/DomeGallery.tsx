@@ -1,7 +1,6 @@
 // Dome Gallery from React Bits (reactbits.dev, MIT + Commons Clause), ported to this repo with an idle auto-spin added.
 import { useEffect, useMemo, useRef, useCallback } from 'react';
 import { forceMuted, NO_INLINE_VIDEO, isVideo, posterOf, thumbOf } from '../lib/media';
-import { finePointer } from '../lib/motion';
 import './DomeGallery.css';
 
 
@@ -466,17 +465,21 @@ export default function DomeGallery({
       if (!video.src) video.src = rawSrc;
       video.poster = posterOf(rawSrc);
       video.loop = true;
-      // Touch screens get a clean clip with no player buttons; a mouse keeps the controls.
-      video.controls = finePointer();
+      // Touch-first devices get a clean clip with no player buttons; a mouse keeps the controls.
+      // Primary pointer, not any-pointer: an iPad with a trackpad or Pencil still counts as touch.
+      video.controls = window.matchMedia('(pointer: fine) and (hover: hover)').matches;
       video.autoplay = true;
       overlay.appendChild(video);
-      void video.play().catch(() => undefined);
     } else {
       const img = document.createElement('img');
       img.src = isVideo(rawSrc) ? posterOf(rawSrc) : rawSrc;
       overlay.appendChild(img);
     }
     viewerRef.current!.appendChild(overlay);
+    const openedClip = overlay.querySelector('video');
+    // play() only once the clip is on the page (iPad Safari can refuse a detached one). If autoplay is still
+    // blocked (iOS Low Power Mode), show the controls so the clip can be started by hand instead of sitting frozen.
+    if (openedClip) void openedClip.play().catch(() => (openedClip.controls = true));
 
     const tx0 = tileR.left - frameR.left;
     const ty0 = tileR.top - frameR.top;
