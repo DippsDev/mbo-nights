@@ -349,15 +349,18 @@ export default function DomeGallery({
     applyTransform(rotationRef.current.x, rotationRef.current.y);
   }, []);
 
-  // Slow idle spin; holds still while dragging, gliding, or with a photo open.
+  // Slow idle spin; holds still while dragging, gliding, with a photo open, or scrolled off screen.
   useEffect(() => {
     if (!autoSpinSpeedDeg) return;
     let raf = 0;
     let last = performance.now();
+    let onScreen = true;
+    const io = new IntersectionObserver(([e]) => (onScreen = e.isIntersecting));
+    if (rootRef.current) io.observe(rootRef.current);
     const tick = (now: number) => {
       const dt = Math.min(now - last, 64) / 1000;
       last = now;
-      if (!draggingRef.current && !inertiaRAF.current && !openingRef.current) {
+      if (onScreen && !draggingRef.current && !inertiaRAF.current && !openingRef.current) {
         const y = wrapAngleSigned(rotationRef.current.y + autoSpinSpeedDeg * dt);
         rotationRef.current = { ...rotationRef.current, y };
         applyTransform(rotationRef.current.x, y);
@@ -365,7 +368,10 @@ export default function DomeGallery({
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+    };
   }, [autoSpinSpeedDeg]);
 
   const stopInertia = useCallback(() => {

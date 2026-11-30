@@ -221,8 +221,8 @@ video {
 /* The page starts under the fixed nav, so take its height off to fit one screen. */
 .night-gallery {
   position: relative;
+  /* svh only: dvh changes as the phone address bar hides on scroll, which resized the globe every frame. */
   height: calc(100svh - var(--nav-h) - env(safe-area-inset-top));
-  height: calc(100dvh - var(--nav-h) - env(safe-area-inset-top));
 }
 
 .night-gallery-copy .display.lg {
