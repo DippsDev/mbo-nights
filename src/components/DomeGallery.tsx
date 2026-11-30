@@ -47,6 +47,8 @@ type DomeGalleryProps = {
   grayscale?: boolean;
   /** Idle spin in degrees per second; 0 turns it off. */
   autoSpinSpeedDeg?: number;
+  /** One image holding every tile thumbnail, cells in the same order as `images`. One request instead of one per tile. */
+  sprite?: { src: string; cols: number; rows: number };
 };
 
 type ItemDef = {
@@ -175,7 +177,8 @@ export default function DomeGallery({
   imageBorderRadius = '30px',
   openedImageBorderRadius = '30px',
   grayscale = true,
-  autoSpinSpeedDeg = 0
+  autoSpinSpeedDeg = 0,
+  sprite
 }: DomeGalleryProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
@@ -214,6 +217,10 @@ export default function DomeGallery({
   }, []);
 
   const items = useMemo(() => buildItems(images, segments), [images, segments]);
+  const spriteCell = useMemo(
+    () => new Map(images.map((im, i) => [typeof im === 'string' ? im : im.src, i])),
+    [images]
+  );
 
   // Each tile's element and yaw, so tiles on the back of the globe can skip rendering.
   const tilesRef = useRef<{ el: HTMLElement; yaw: number; hidden: boolean }[]>([]);
@@ -745,17 +752,30 @@ export default function DomeGallery({
                   onPointerDown={() => warmClip(it.src)}
                 >
                   {/* Tiles are always posters: decoding clips inside the 3D globe stalls every device. The clip plays on open. */}
-                  <img
-                    src={thumbOf(it.src)}
-                    onError={e => {
-                      // No thumbnail for this file: fall back to the full poster/photo.
-                      const full = isVideo(it.src) ? posterOf(it.src) : it.src;
-                      if (!e.currentTarget.src.endsWith(full)) e.currentTarget.src = full;
-                    }}
-                    draggable={false}
-                    alt={it.alt}
-                    decoding="async"
-                  />
+                  {sprite && spriteCell.has(it.src) ? (
+                    <span
+                      className="item__sprite"
+                      role="img"
+                      aria-label={it.alt}
+                      style={{
+                        backgroundImage: `url(${sprite.src})`,
+                        backgroundSize: `${sprite.cols * 100}% ${sprite.rows * 100}%`,
+                        backgroundPosition: `${((spriteCell.get(it.src)! % sprite.cols) / (sprite.cols - 1)) * 100}% ${(Math.floor(spriteCell.get(it.src)! / sprite.cols) / (sprite.rows - 1)) * 100}%`
+                      }}
+                    />
+                  ) : (
+                    <img
+                      src={thumbOf(it.src)}
+                      onError={e => {
+                        // No thumbnail for this file: fall back to the full poster/photo.
+                        const full = isVideo(it.src) ? posterOf(it.src) : it.src;
+                        if (!e.currentTarget.src.endsWith(full)) e.currentTarget.src = full;
+                      }}
+                      draggable={false}
+                      alt={it.alt}
+                      decoding="async"
+                    />
+                  )}
                 </div>
               </div>
             ))}

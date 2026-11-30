@@ -26,6 +26,7 @@ export default function ViewTheNight() {
         openedImageWidth="min(80vw, 400px)"
         openedImageHeight="min(72svh, 711px)"
         autoSpinSpeedDeg={5}
+        sprite={night.gallerySprite}
       />
       <header className="night-gallery-copy">
         <p className="kicker">View the night</p>

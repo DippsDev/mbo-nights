@@ -46,6 +46,8 @@ export type Night = {
   clips: string[]
   /** Photos and .mp4 clips from the finished night, shown on its "View the night" globe. Drop files in public/img/nights/<id>/; each clip needs a .jpg poster with the same name. */
   gallery?: string[]
+  /** All gallery thumbnails in one image (160px square cells, gallery order), for the View the night globe. */
+  gallerySprite?: { src: string; cols: number; rows: number }
   soldOut?: boolean
   /** Only nights with this set can be bought; the rest show "On sale soon". */
   onSale?: boolean
@@ -283,6 +285,8 @@ export const nights: Night[] = [
     // Muted H.264 loop of crowd clips with crossfades (the .jpg beside it is the poster frame).
     // Browsers cache video for 7 days: give a replacement a new file name (-v3, ...) or visitors keep the old one.
     clips: ['/video/nights/night-01-v2.mp4'],
+    // Rebuild sprite.webp whenever the gallery list changes (cells follow this order).
+    gallerySprite: { src: '/img/nights/night-01/sprite.webp', cols: 8, rows: 6 },
     // 28 phone clips (v-01.mp4 … v-28.mp4, each with a .jpg poster beside it) plus 7 stills (p-01.jpg … p-07.jpg).
     gallery: [
       ...Array.from({ length: 40 }, (_, i) => `/img/nights/night-01/v-${String(i + 1).padStart(2, '0')}.mp4`),

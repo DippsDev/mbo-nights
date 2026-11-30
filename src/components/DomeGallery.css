@@ -108,6 +108,7 @@ main.sphere-main {
 }
 
 .item__image img,
+.item__sprite,
 .item__image video {
   width: 100%;
   height: 100%;
@@ -115,6 +116,11 @@ main.sphere-main {
   pointer-events: none;
   backface-visibility: hidden;
   filter: var(--image-filter, none);
+}
+
+.item__sprite {
+  display: block;
+  background-repeat: no-repeat;
 }
 
 .viewer {

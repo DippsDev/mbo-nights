@@ -50,10 +50,11 @@ export default function Intro() {
     // still loads first. Clips are not preloaded (14 MB); they warm on hover/touch in DomeGallery.
     void import('../pages/ViewTheNight')
     for (const n of nights) {
-      for (const src of n.gallery ?? []) {
+      // One sprite when the night has one, otherwise each tile thumbnail.
+      for (const src of n.gallerySprite ? [n.gallerySprite.src] : (n.gallery ?? []).map(thumbOf)) {
         const img = new Image()
         img.fetchPriority = 'low'
-        img.src = thumbOf(src)
+        img.src = src
       }
     }
   }, [])
