@@ -116,7 +116,7 @@ function EventTicket({ night, stock }: { night: Night; stock: Stock | null }) {
               <span>{soon ? 'Date' : weekday}</span>
               <span>{soon ? 'to be announced' : `${month} ${year}`}</span>
             </span>
-            {!soon && (
+            {!soon && !ended && (
               <span className="face-time">
                 <ClockIcon />
                 {night.time}
