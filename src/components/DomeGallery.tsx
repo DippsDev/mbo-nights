@@ -284,7 +284,8 @@ export default function DomeGallery({
       const compact = w < 768 || (w <= 1400 && aspect >= 13 / 20 && aspect <= 20 / 13);
       let radius: number;
       if (compact) {
-        radius = (w < 768 ? 680 : 600) * Math.max(w / 375, window.innerHeight / 667);
+        // Phones: radius tracks width so the sphere's edges stay on screen and it reads as a globe.
+        radius = w < 768 ? Math.max(550, w * 1.7) : 600 * Math.max(w / 375, window.innerHeight / 667);
       } else {
         let basis: number;
         switch (fitBasis) {

@@ -33,7 +33,16 @@ main.sphere-main {
   background: var(--overlay-blur-color, #120f17);
 }
 
+/* Page-open ease-in: individual scale/opacity props so JS transforms are untouched. */
+@keyframes dome-ease-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
 .stage {
+  animation: dome-ease-in 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   width: 100%;
   height: 100%;
   display: grid;
@@ -247,12 +256,12 @@ body.dg-scroll-lock {
 
   .stage {
     contain: layout size;
-    perspective: calc(var(--radius) * 1.25);
+    perspective: calc(var(--radius) * 0.7);
     transform: translateY(-6vh);
   }
 
   .overlay {
-    background-image: none;
+    background-image: radial-gradient(circle at 50% 44%, rgba(7, 7, 7, 0) 48%, var(--overlay-blur-color, #120f17) 78%);
   }
 
   .overlay--blur {
