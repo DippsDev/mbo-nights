@@ -225,6 +225,27 @@ export default function DomeGallery({
     applyTransform(rotationRef.current.x, rotationRef.current.y);
   }, [items, segments]);
 
+  // Once the thumbnails have had a head start, quietly download the 3 clips nearest the front so they open instantly.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const seen = new Set<string>();
+      items
+        .filter(it => isVideo(it.src))
+        .map(it => {
+          const r = computeItemBaseRotation(it.x, it.y, it.sizeX, it.sizeY, segments);
+          return { src: it.src, d: Math.hypot(wrapAngleSigned(r.rotateY + rotationRef.current.y), r.rotateX) };
+        })
+        .sort((a, b) => a.d - b.d)
+        .forEach(({ src }) => {
+          if (seen.size < 3 && !seen.has(src)) {
+            seen.add(src);
+            warmClip(src);
+          }
+        });
+    }, 1200);
+    return () => window.clearTimeout(id);
+  }, [items, segments]);
+
   const applyTransform = (xDeg: number, yDeg: number) => {
     const el = sphereRef.current;
     if (el) {
