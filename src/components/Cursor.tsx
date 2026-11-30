@@ -9,7 +9,9 @@ export default function Cursor() {
   useEffect(() => {
     // Any device with a mouse/trackpad gets the custom cursor. No 1200px gate:
     // Windows display scaling (125–175%) makes most laptops report ~1100px.
-    if (!finePointer() || window.matchMedia('(max-width: 799px)').matches) return
+    // iPads are touch-first even with a trackpad or Pencil; iPadOS reports a Mac user agent, so spot the touchscreen.
+    const iPad = /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1
+    if (iPad || !finePointer() || window.matchMedia('(max-width: 799px)').matches) return
     // Reduced motion (e.g. Windows "Animation effects" off): keep the cursor, drop the trail.
     const ease = reducedMotion() ? 1 : 0.2
     const glowEase = reducedMotion() ? 1 : 0.12
