@@ -27,7 +27,7 @@ main.sphere-main {
   display: grid;
   place-items: center;
   overflow: hidden;
-  touch-action: none;
+  touch-action: manipulation; /* No drag-to-rotate: swipes scroll the page. */
   user-select: none;
   -webkit-user-select: none;
   background: var(--overlay-blur-color, #120f17);

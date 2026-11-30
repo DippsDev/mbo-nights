@@ -34,7 +34,7 @@ export default function ViewTheNight() {
           {night.date}
           {venue ? ` · ${venue.name}` : ''}
         </p>
-        <p className="night-gallery-hint">Drag to look around. Tap a photo to open it.</p>
+        <p className="night-gallery-hint">Tap a photo to open it.</p>
       </header>
     </main>
   )

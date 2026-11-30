@@ -1,6 +1,5 @@
 // Dome Gallery from React Bits (reactbits.dev, MIT + Commons Clause), ported to this repo with an idle auto-spin added.
 import { useEffect, useMemo, useRef, useCallback } from 'react';
-import { useGesture } from '@use-gesture/react';
 import { forceMuted, NO_INLINE_VIDEO, isVideo, posterOf, thumbOf } from '../lib/media';
 import { finePointer } from '../lib/motion';
 import './DomeGallery.css';
@@ -39,11 +38,8 @@ type DomeGalleryProps = {
   maxRadius?: number;
   padFactor?: number;
   overlayBlurColor?: string;
-  maxVerticalRotationDeg?: number;
-  dragSensitivity?: number;
   enlargeTransitionMs?: number;
   segments?: number;
-  dragDampening?: number;
   openedImageWidth?: string;
   openedImageHeight?: string;
   imageBorderRadius?: string;
@@ -63,8 +59,6 @@ type ItemDef = {
 };
 
 const DEFAULTS = {
-  maxVerticalRotationDeg: 5,
-  dragSensitivity: 20,
   enlargeTransitionMs: 300,
   segments: 35
 };
@@ -174,11 +168,8 @@ export default function DomeGallery({
   maxRadius = Infinity,
   padFactor = 0.25,
   overlayBlurColor = '#120F17',
-  maxVerticalRotationDeg = DEFAULTS.maxVerticalRotationDeg,
-  dragSensitivity = DEFAULTS.dragSensitivity,
   enlargeTransitionMs = DEFAULTS.enlargeTransitionMs,
   segments = DEFAULTS.segments,
-  dragDampening = 2,
   openedImageWidth = '400px',
   openedImageHeight = '400px',
   imageBorderRadius = '30px',
@@ -201,8 +192,6 @@ export default function DomeGallery({
   } | null>(null);
 
   const rotationRef = useRef({ x: 0, y: 0 });
-  const startRotRef = useRef({ x: 0, y: 0 });
-  const startPosRef = useRef<{ x: number; y: number } | null>(null);
   const draggingRef = useRef(false);
   const movedRef = useRef(false);
   const inertiaRAF = useRef<number | null>(null);
@@ -373,110 +362,6 @@ export default function DomeGallery({
       io.disconnect();
     };
   }, [autoSpinSpeedDeg]);
-
-  const stopInertia = useCallback(() => {
-    if (inertiaRAF.current) {
-      cancelAnimationFrame(inertiaRAF.current);
-      inertiaRAF.current = null;
-    }
-  }, []);
-
-  const startInertia = useCallback(
-    (vx: number, vy: number) => {
-      const MAX_V = 1.4;
-      let vX = clamp(vx, -MAX_V, MAX_V) * 80;
-      let vY = clamp(vy, -MAX_V, MAX_V) * 80;
-
-      let frames = 0;
-      const d = clamp(dragDampening ?? 0.6, 0, 1);
-      const frictionMul = 0.94 + 0.055 * d;
-      const stopThreshold = 0.015 - 0.01 * d;
-      const maxFrames = Math.round(90 + 270 * d);
-
-      const step = () => {
-        vX *= frictionMul;
-        vY *= frictionMul;
-        if (Math.abs(vX) < stopThreshold && Math.abs(vY) < stopThreshold) {
-          inertiaRAF.current = null;
-          return;
-        }
-        if (++frames > maxFrames) {
-          inertiaRAF.current = null;
-          return;
-        }
-        const nextX = clamp(rotationRef.current.x - vY / 200, -maxVerticalRotationDeg, maxVerticalRotationDeg);
-        const nextY = wrapAngleSigned(rotationRef.current.y + vX / 200);
-        rotationRef.current = { x: nextX, y: nextY };
-        applyTransform(nextX, nextY);
-        inertiaRAF.current = requestAnimationFrame(step);
-      };
-      stopInertia();
-      inertiaRAF.current = requestAnimationFrame(step);
-    },
-    [dragDampening, maxVerticalRotationDeg, stopInertia]
-  );
-
-  useGesture(
-    {
-      onDragStart: ({ event }) => {
-        if (focusedElRef.current) return;
-        stopInertia();
-        const evt = event as PointerEvent;
-        draggingRef.current = true;
-        movedRef.current = false;
-        startRotRef.current = { ...rotationRef.current };
-        startPosRef.current = { x: evt.clientX, y: evt.clientY };
-      },
-      onDrag: ({ event, last, velocity = [0, 0], direction = [0, 0], movement }) => {
-        if (focusedElRef.current || !draggingRef.current || !startPosRef.current) return;
-
-        const evt = event as PointerEvent;
-        const dxTotal = evt.clientX - startPosRef.current.x;
-        const dyTotal = evt.clientY - startPosRef.current.y;
-
-        if (!movedRef.current) {
-          const dist2 = dxTotal * dxTotal + dyTotal * dyTotal;
-          if (dist2 > 16) movedRef.current = true;
-        }
-
-        const nextX = clamp(
-          startRotRef.current.x - dyTotal / dragSensitivity,
-          -maxVerticalRotationDeg,
-          maxVerticalRotationDeg
-        );
-        const nextY = wrapAngleSigned(startRotRef.current.y + dxTotal / dragSensitivity);
-
-        if (rotationRef.current.x !== nextX || rotationRef.current.y !== nextY) {
-          rotationRef.current = { x: nextX, y: nextY };
-          applyTransform(nextX, nextY);
-        }
-
-        if (last) {
-          draggingRef.current = false;
-
-          let [vMagX, vMagY] = velocity;
-          const [dirX, dirY] = direction;
-          let vx = vMagX * dirX;
-          let vy = vMagY * dirY;
-
-          if (Math.abs(vx) < 0.001 && Math.abs(vy) < 0.001 && Array.isArray(movement)) {
-            const [mx, my] = movement;
-            vx = clamp((mx / dragSensitivity) * 0.02, -1.2, 1.2);
-            vy = clamp((my / dragSensitivity) * 0.02, -1.2, 1.2);
-          }
-
-          if (Math.abs(vx) > 0.005 || Math.abs(vy) > 0.005) {
-            startInertia(vx, vy);
-          }
-
-          if (movedRef.current) lastDragEndAt.current = performance.now();
-
-          movedRef.current = false;
-        }
-      }
-    },
-    { target: mainRef, eventOptions: { passive: true } }
-  );
 
   const openItemFromElement = (el: HTMLElement) => {
     if (openingRef.current) return;
