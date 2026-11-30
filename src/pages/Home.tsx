@@ -13,9 +13,9 @@ import { forceMuted, NO_INLINE_VIDEO, useMutedVideoRef } from '../lib/media'
 
 // 0:50–1:09 of "Hero MATATA.mp4", cut to its own file so native loop is seamless.
 // Browsers cache /video/ for 7 days: give a replacement a new file name (-v3, ...) or visitors see the old one first.
-const HERO_CLIP_DESKTOP = '/video/HeroMatataLoop.mp4'
+const HERO_CLIP_DESKTOP = '/video/HeroMatataLoop-v2.mp4'
 const HERO_CLIP_MOBILE = '/video/MBOMobileLoop-v2.mp4'
-const HERO_POSTER_DESKTOP = '/video/HeroMatata.jpg'
+const HERO_POSTER_DESKTOP = '/video/HeroMatata-v2.jpg'
 const HERO_POSTER_MOBILE = '/video/MBOMobile-v2.jpg'
 const HERO_MOBILE_MQ = '(max-width: 799px)'
 
