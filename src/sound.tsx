@@ -26,7 +26,7 @@ export const SOUND_BED_ID = 'mbo-sound-bed'
  */
 /** Plays in this order. The first track must match the <audio> src in index.html. */
 const PLAYLIST = [
-  '/audio/MfanaTouSwaggerDipps.mp3',
+  '/audio/OpeningSong.mp3',
   '/audio/DippsDevBed.mp3',
   '/audio/DippsDevBed4.mp3',
   '/audio/DippsDevBed5.mp3',
