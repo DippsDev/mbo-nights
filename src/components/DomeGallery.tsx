@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useCallback } from 'react';
 import { useGesture } from '@use-gesture/react';
 import { forceMuted, NO_INLINE_VIDEO, isVideo, posterOf, thumbOf } from '../lib/media';
+import { finePointer } from '../lib/motion';
 import './DomeGallery.css';
 
 
@@ -546,7 +547,8 @@ export default function DomeGallery({
       if (!video.src) video.src = rawSrc;
       video.poster = posterOf(rawSrc);
       video.loop = true;
-      video.controls = true;
+      // Touch screens get a clean clip with no player buttons; a mouse keeps the controls.
+      video.controls = finePointer();
       video.autoplay = true;
       overlay.appendChild(video);
       void video.play().catch(() => undefined);
