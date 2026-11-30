@@ -14,6 +14,7 @@ const Product = lazy(() => import('./pages/Product'))
 const VenueDetail = lazy(() => import('./pages/VenueDetail'))
 const ComingSoon = lazy(() => import('./pages/ComingSoon'))
 const EventDetail = lazy(() => import('./pages/EventDetail'))
+const ViewTheNight = lazy(() => import('./pages/ViewTheNight'))
 const Bag = lazy(() => import('./pages/Bag'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 const Order = lazy(() => import('./pages/Order'))
@@ -68,8 +69,8 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/events" element={<Navigate to="/" replace />} />
             <Route path="/events/:id" element={live(<EventDetail />)} />
-            {/* Photos and videos from a finished night. Swap in the ViewTheNight page once it is designed. */}
-            <Route path="/events/:id/night" element={<ComingSoon label="View the night" />} />
+            {/* Photos from a finished night on a spinning globe. */}
+            <Route path="/events/:id/night" element={<ViewTheNight />} />
             <Route path="/artists" element={<Artists />} />
             <Route path="/artists/:id" element={<Navigate to="/artists" replace />} />
             <Route path="/tickets" element={<MyTickets />} />

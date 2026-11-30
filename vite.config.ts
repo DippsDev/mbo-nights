@@ -132,9 +132,8 @@ export default defineConfig({
         // React / GSAP cached.
         codeSplitting: {
           groups: [
-            { name: 'react', test: /node_modules[\/](react|react-dom|scheduler)[\/]/ },
-            { name: 'router', test: /node_modules[\/](react-router|react-router-dom)[\/]/ },
-            { name: 'gsap', test: /node_modules[\/]gsap[\/]/ },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'router', test: /node_modules[\\/](react-router|react-router-dom)[\\/]/ },
           ],
         },
       },

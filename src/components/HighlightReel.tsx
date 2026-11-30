@@ -6,17 +6,31 @@ import { stockKey, useStock, type Stock } from '../lib/tickets'
 // Coming-soon cards all look alike — no real title, teaser or price leaks early.
 const SOON_TEASER = 'Next night locking in — lineup, room and date land here first.'
 
+// After closing time a night moves from Upcoming to Past nights.
+const hasEnded = (night: Night) => Date.now() >= endsAt(night.date, night.time, night.endsAt)
+
 export default function HighlightReel() {
   // One stock call for every ticket; falls back to data.ts until it lands.
   const { stock } = useStock()
+  const upcoming = nights.filter((n) => !hasEnded(n))
+  const past = nights.filter(hasEnded)
   return (
     <section className="highlights">
-      <p className="highlights-label">Upcoming</p>
-      <div className="highlights-stack">
-        {nights.map((night) => (
-          <EventTicket key={night.id} night={night} stock={stock} />
-        ))}
-      </div>
+      {[
+        { label: 'Upcoming', list: upcoming },
+        { label: 'Past nights', list: past },
+      ].map(({ label, list }) =>
+        list.length ? (
+          <div key={label}>
+            <p className="highlights-label">{label}</p>
+            <div className="highlights-stack">
+              {list.map((night) => (
+                <EventTicket key={night.id} night={night} stock={stock} />
+              ))}
+            </div>
+          </div>
+        ) : null,
+      )}
     </section>
   )
 }
@@ -46,7 +60,7 @@ function EventTicket({ night, stock }: { night: Night; stock: Stock | null }) {
   const soon = Boolean(night.comingSoon)
   const buyable = canBuy(night) && !allGone
   // After closing time the button leads to the night's photos and videos instead.
-  const ended = Date.now() >= endsAt(night.date, night.time, night.endsAt)
+  const ended = hasEnded(night)
   const status = soon ? 'Coming soon' : night.soldOut || allGone ? 'Sold out' : 'On sale soon'
   // Placeholder art is an inline SVG; real posters are files.
   const hasArt = !night.image.startsWith('data:')

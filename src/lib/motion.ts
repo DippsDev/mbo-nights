@@ -18,10 +18,6 @@ export function finePointer() {
   return window.matchMedia(MOUSE_MQ).matches
 }
 
-export function isNarrow() {
-  return window.matchMedia('(max-width: 799px)').matches
-}
-
 /**
  * Simple scroll reveal: each element fades up once as it enters the viewport.
  * Pure CSS transition (`.reveal` / `.is-in` in index.css) toggled by an

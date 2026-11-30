@@ -32,3 +32,6 @@ supabase/.temp/
 .vercel
 .env*.local
 .env
+
+# Raw camera footage, cut into gallery clips (not site assets)
+source-media/

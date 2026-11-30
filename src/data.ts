@@ -42,6 +42,8 @@ export type Night = {
   image: string
   /** Artist music-video cuts and MBO event footage. Drop files in public/video then add paths. */
   clips: string[]
+  /** Photos and .mp4 clips from the finished night, shown on its "View the night" globe. Drop files in public/img/nights/<id>/; each clip needs a .jpg poster with the same name. */
+  gallery?: string[]
   soldOut?: boolean
   /** Only nights with this set can be bought; the rest show "On sale soon". */
   onSale?: boolean
@@ -134,11 +136,6 @@ export function placeholder(
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
-export const HERO_IMAGE = '/IMG_1990-scaled.jpeg'
-
-/** Hero background reel. */
-export const SHOWREEL_CLIPS: string[] = []
-
 /**
  * Home page section panels. `video` is an optional muted background loop — drop an
  * .mp4 in public/video/sections/ and set the path (e.g. '/video/sections/artists.mp4').
@@ -170,7 +167,7 @@ export const CAPABILITIES: {
     title: 'About',
     to: '/about',
     video: '/video/sections/about.mp4',
-    focus: 'center 88%',
+    focus: 'center 42%',
     image: placeholder('COMING SOON', 1600, 1000, '161616', 'c9a27a'),
     blurb:
       'More Bands On the way — why we book the rooms and keep Gaborone’s calendar moving.',
@@ -284,6 +281,11 @@ export const nights: Night[] = [
     // Muted H.264 loop of crowd clips with crossfades (the .jpg beside it is the poster frame).
     // Browsers cache video for 7 days: give a replacement a new file name (-v3, ...) or visitors keep the old one.
     clips: ['/video/nights/night-01-v2.mp4'],
+    // 28 phone clips (v-01.mp4 … v-28.mp4, each with a .jpg poster beside it) plus 7 stills (p-01.jpg … p-07.jpg).
+    gallery: [
+      ...Array.from({ length: 40 }, (_, i) => `/img/nights/night-01/v-${String(i + 1).padStart(2, '0')}.mp4`),
+      ...Array.from({ length: 7 }, (_, i) => `/img/nights/night-01/p-${String(i + 1).padStart(2, '0')}.jpg`),
+    ],
     onSale: true,
     teaser:
       'Free entry at Red Room, Setlhoa Retail Park. Hosted by Whistle God, with performances by MBO Rasta, Chapu, Double O, Scrapie, Groove Icons and Dylan The DJ, and MC Bonzah on the mic.',
@@ -415,10 +417,6 @@ export function announcedNights() {
   return nights.filter((n) => !n.comingSoon)
 }
 
-export function nightsForArtist(artistId: string) {
-  return announcedNights().filter((n) => n.artistIds.includes(artistId))
-}
-
 export function nightsForVenue(venueId: string) {
   return announcedNights().filter((n) => n.venueId === venueId)
 }
@@ -436,11 +434,4 @@ export function canBuy(night: Night) {
 
 export function nextOpenNight() {
   return nights.find(canBuy)
-}
-
-export const SHOWREEL = nights.map((night) => night.image)
-
-export function showreelClips() {
-  const fromNights = nights.flatMap((night) => night.clips)
-  return SHOWREEL_CLIPS.length > 0 ? SHOWREEL_CLIPS : fromNights
 }

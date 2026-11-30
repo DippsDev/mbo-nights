@@ -217,6 +217,44 @@ video {
   color: var(--cream);
 }
 
+/* View the night: full-screen photo globe with the night's name over the bottom fade. */
+/* The page starts under the fixed nav, so take its height off to fit one screen. */
+.night-gallery {
+  position: relative;
+  height: calc(100svh - var(--nav-h) - env(safe-area-inset-top));
+  height: calc(100dvh - var(--nav-h) - env(safe-area-inset-top));
+}
+
+.night-gallery-copy .display.lg {
+  font-size: clamp(2.4rem, 6vw, 4.5rem);
+}
+
+/* Above the globe's edge fade (z 5), under the open-photo scrim (z 20). */
+.night-gallery-copy {
+  position: absolute;
+  left: max(1.4rem, env(safe-area-inset-left));
+  right: max(1.4rem, env(safe-area-inset-right));
+  bottom: calc(1.6rem + env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  gap: 0.45rem;
+  pointer-events: none;
+}
+
+.night-gallery-copy > * {
+  margin: 0;
+}
+
+.night-gallery-copy .serif {
+  font-size: 1.2rem;
+  color: var(--cream);
+}
+
+.night-gallery-hint {
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
 .hero {
   position: relative;
   min-height: 100svh;
