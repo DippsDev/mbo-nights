@@ -46,8 +46,10 @@
           })
           document.head.appendChild(l)
         })
-        // Warm HTTP cache for the hero clip before React mounts.
-        if (window.fetch) {
+        // Warm HTTP cache for the hero clip before React mounts. Not on Safari (iPhone, iPad, Mac): its video player
+        // loads through its own range requests and ignores this, so it only doubled the download and delayed the start.
+        var safari = /^((?!chrome|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent)
+        if (window.fetch && !safari) {
           fetch(clip, { credentials: 'same-origin', priority: 'high' }).catch(function () {})
         }
       })()
