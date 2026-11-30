@@ -64,7 +64,7 @@ main.sphere-main {
 .overlay--blur {
   -webkit-mask-image: radial-gradient(rgba(235, 235, 235, 0) 70%, var(--overlay-blur-color, #120F17) 90%);
   mask-image: radial-gradient(rgba(235, 235, 235, 0) 70%, var(--overlay-blur-color, #120F17) 90%);
-  backdrop-filter: blur(3px);
+  /* No backdrop-filter: re-blurring the spinning globe every frame was the main desktop slowdown. */
 }
 
 .item {

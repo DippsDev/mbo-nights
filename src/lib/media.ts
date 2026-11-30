@@ -81,3 +81,9 @@ export const NO_INLINE_VIDEO =
   typeof navigator !== 'undefined' &&
   /iPhone|iPad|iPod/i.test(navigator.userAgent) &&
   /musical_ly|BytedanceWebview|TikTok|trill_/i.test(navigator.userAgent)
+
+export const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src)
+// .mp4/.webm entries become video tiles; the poster is the same path with .jpg.
+export const posterOf = (src: string) => src.replace(/\.(mp4|webm)(\?|$)/i, '.jpg$2')
+// Small 240px tile thumbnail next to each poster/photo, as <name>-t.jpg.
+export const thumbOf = (src: string) => posterOf(src).replace(/\.jpe?g(\?|$)/i, '-t.jpg$1')

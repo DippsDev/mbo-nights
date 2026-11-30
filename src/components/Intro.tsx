@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSound } from '../sound'
+import { nights } from '../data'
+import { thumbOf } from '../lib/media'
 
 function lockPageScroll() {
   const y = window.scrollY
@@ -41,6 +43,19 @@ export default function Intro() {
     window.scrollTo(0, 0)
     lockPageScroll()
     return () => unlockPageScroll()
+  }, [])
+
+  useEffect(() => {
+    // While the splash is up, warm "View the night": its code and every tile thumbnail, at low priority so the hero
+    // still loads first. Clips are not preloaded (14 MB); they warm on hover/touch in DomeGallery.
+    void import('../pages/ViewTheNight')
+    for (const n of nights) {
+      for (const src of n.gallery ?? []) {
+        const img = new Image()
+        img.fetchPriority = 'low'
+        img.src = thumbOf(src)
+      }
+    }
   }, [])
 
   const enter = useCallback(() => {

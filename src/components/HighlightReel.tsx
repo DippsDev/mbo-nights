@@ -66,7 +66,7 @@ function EventTicket({ night, stock }: { night: Night; stock: Stock | null }) {
   const hasArt = !night.image.startsWith('data:')
 
   return (
-    <article className={`event-ticket${buyable ? '' : ' is-locked'}${soon ? ' is-soon' : ''}`}>
+    <article className={`event-ticket${buyable || ended ? '' : ' is-locked'}${soon ? ' is-soon' : ''}`}>
       <div className="event-ticket-stub">
         <span className="event-ticket-weekday">{soon ? 'Date' : weekday}</span>
         <span className="event-ticket-day">{soon ? 'TBA' : day}</span>

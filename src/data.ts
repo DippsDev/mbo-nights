@@ -1,3 +1,5 @@
+import { endsAt } from './lib/date'
+
 export type VenueType = 'club' | 'restaurant' | 'warehouse'
 
 export type Artist = {
@@ -429,7 +431,8 @@ export function merchForNight(nightId: string) {
 }
 
 export function canBuy(night: Night) {
-  return !night.comingSoon && Boolean(night.onSale) && !night.soldOut
+  // A night that has ended is never on sale, even if onSale is still true in the data.
+  return !night.comingSoon && Boolean(night.onSale) && !night.soldOut && Date.now() < endsAt(night.date, night.time, night.endsAt)
 }
 
 export function nextOpenNight() {

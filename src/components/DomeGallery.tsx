@@ -1,14 +1,32 @@
 // Dome Gallery from React Bits (reactbits.dev, MIT + Commons Clause), ported to this repo with an idle auto-spin added.
 import { useEffect, useMemo, useRef, useCallback } from 'react';
 import { useGesture } from '@use-gesture/react';
-import { forceMuted, NO_INLINE_VIDEO } from '../lib/media';
+import { forceMuted, NO_INLINE_VIDEO, isVideo, posterOf, thumbOf } from '../lib/media';
 import './DomeGallery.css';
 
-// .mp4/.webm entries become video tiles; the poster is the same path with .jpg.
-const isVideo = (src: string) => /\.(mp4|webm)(\?|$)/i.test(src);
-const posterOf = (src: string) => src.replace(/\.(mp4|webm)(\?|$)/i, '.jpg$2');
-// Most clips that play at once; the rest show their poster until they turn to the front.
-const maxPlaying = () => (window.innerWidth < 768 ? 8 : 18);
+
+// Clips start downloading on hover or touch-down, so they are ready by the time the tile opens.
+// Only the last 3 are kept, so sweeping the mouse across the globe does not download every clip.
+const warmed = new Map<string, HTMLVideoElement>();
+const warmClip = (src: string) => {
+  if (!isVideo(src) || NO_INLINE_VIDEO || warmed.has(src)) return;
+  const v = document.createElement('video');
+  forceMuted(v);
+  v.preload = 'auto';
+  v.src = src;
+  warmed.set(src, v);
+  if (warmed.size > 3) {
+    const [oldSrc, old] = warmed.entries().next().value!;
+    warmed.delete(oldSrc);
+    old.removeAttribute('src');
+    old.load();
+  }
+};
+const takeClip = (src: string) => {
+  const v = warmed.get(src);
+  warmed.delete(src);
+  return v ?? document.createElement('video');
+};
 
 type ImageItem = string | { src: string; alt?: string };
 
@@ -207,10 +225,28 @@ export default function DomeGallery({
 
   const items = useMemo(() => buildItems(images, segments), [images, segments]);
 
+  // Each tile's element and yaw, so tiles on the back of the globe can skip rendering.
+  const tilesRef = useRef<{ el: HTMLElement; yaw: number; hidden: boolean }[]>([]);
+  useEffect(() => {
+    const els = sphereRef.current?.querySelectorAll<HTMLElement>('.item') ?? [];
+    tilesRef.current = items.flatMap((it, i) =>
+      els[i] ? [{ el: els[i], yaw: computeItemBaseRotation(it.x, it.y, it.sizeX, it.sizeY, segments).rotateY, hidden: false }] : []
+    );
+    applyTransform(rotationRef.current.x, rotationRef.current.y);
+  }, [items, segments]);
+
   const applyTransform = (xDeg: number, yDeg: number) => {
     const el = sphereRef.current;
     if (el) {
       el.style.transform = `translateZ(calc(var(--radius) * -1)) rotateX(${xDeg}deg) rotateY(${yDeg}deg)`;
+    }
+    // 110° not 90°: tiles near the rim stay drawn so none pop in at the edge.
+    for (const t of tilesRef.current) {
+      const hide = Math.abs(wrapAngleSigned(t.yaw + yDeg)) > 110;
+      if (hide !== t.hidden) {
+        t.hidden = hide;
+        t.el.style.visibility = hide ? 'hidden' : '';
+      }
     }
   };
 
@@ -330,36 +366,6 @@ export default function DomeGallery({
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [autoSpinSpeedDeg]);
-
-  // Play only the clips nearest the front of the globe, so hundreds of tiles never decode at once.
-  useEffect(() => {
-    const sphere = sphereRef.current;
-    if (!sphere || NO_INLINE_VIDEO) return;
-    const els = sphere.querySelectorAll<HTMLElement>('.item');
-    const tiles = items.flatMap((it, i) => {
-      const v = els[i]?.querySelector('video');
-      if (!v) return [];
-      const r = computeItemBaseRotation(it.x, it.y, it.sizeX, it.sizeY, segments);
-      return [{ v, yaw: r.rotateY, pitch: r.rotateX }];
-    });
-    const tick = () => {
-      const max = maxPlaying();
-      tiles
-        .map(t => ({ t, d: Math.hypot(wrapAngleSigned(t.yaw + rotationRef.current.y), t.pitch) }))
-        .sort((a, b) => a.d - b.d)
-        .forEach(({ t, d }, i) => {
-          if (i < max && d < 75) {
-            if (t.v.paused) {
-              t.v.preload = 'auto';
-              void t.v.play().catch(() => undefined);
-            }
-          } else if (!t.v.paused) t.v.pause();
-        });
-    };
-    tick();
-    const id = window.setInterval(tick, 400);
-    return () => window.clearInterval(id);
-  }, [items, segments]);
 
   const stopInertia = useCallback(() => {
     if (inertiaRAF.current) {
@@ -535,9 +541,9 @@ export default function DomeGallery({
     const rawSrc = parent.dataset.src || (el.querySelector('img') as HTMLImageElement)?.src || '';
     if (isVideo(rawSrc) && !NO_INLINE_VIDEO) {
       // Opened clip plays straight away, looping, with controls.
-      const video = document.createElement('video');
+      const video = takeClip(rawSrc);
       forceMuted(video);
-      video.src = rawSrc;
+      if (!video.src) video.src = rawSrc;
       video.poster = posterOf(rawSrc);
       video.loop = true;
       video.controls = true;
@@ -821,23 +827,21 @@ export default function DomeGallery({
                   aria-label={it.alt || 'Open image'}
                   onClick={onTileClick}
                   onPointerUp={onTilePointerUp}
+                  onPointerEnter={() => warmClip(it.src)}
+                  onPointerDown={() => warmClip(it.src)}
                 >
-                  {isVideo(it.src) && !NO_INLINE_VIDEO ? (
-                    <video
-                      ref={v => {
-                        if (v) forceMuted(v);
-                      }}
-                      src={it.src}
-                      poster={posterOf(it.src)}
-                      muted
-                      loop
-                      playsInline
-                      preload="none"
-                      aria-label={it.alt}
-                    />
-                  ) : (
-                    <img src={isVideo(it.src) ? posterOf(it.src) : it.src} draggable={false} alt={it.alt} />
-                  )}
+                  {/* Tiles are always posters: decoding clips inside the 3D globe stalls every device. The clip plays on open. */}
+                  <img
+                    src={thumbOf(it.src)}
+                    onError={e => {
+                      // No thumbnail for this file: fall back to the full poster/photo.
+                      const full = isVideo(it.src) ? posterOf(it.src) : it.src;
+                      if (!e.currentTarget.src.endsWith(full)) e.currentTarget.src = full;
+                    }}
+                    draggable={false}
+                    alt={it.alt}
+                    decoding="async"
+                  />
                 </div>
               </div>
             ))}

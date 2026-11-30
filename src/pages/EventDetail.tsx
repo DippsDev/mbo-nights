@@ -190,7 +190,7 @@ export default function EventDetail() {
               const gone = Boolean(live) && (night.soldOut || left <= 0)
               const soon = !night.onSale
               const loading = !live && !soon
-              const locked = soon || gone
+              const locked = soon || gone || !canBuy(night)
               // Free entry: no ticket to buy, so skip stock and the Add button.
               const free = tier.price === 0
               return (
