@@ -75,7 +75,7 @@ function EventTicket({ night, stock }: { night: Night; stock: Stock | null }) {
             {month} {year}
           </span>
         )}
-        {!soon && <span className="event-ticket-time">{night.time}</span>}
+        {!soon && !ended && <span className="event-ticket-time">{night.time}</span>}
       </div>
 
       <div className="event-ticket-body">
@@ -106,7 +106,7 @@ function EventTicket({ night, stock }: { night: Night; stock: Stock | null }) {
 
       <div className={`event-ticket-art${hasArt ? ' has-art' : ''}`}>
         <img src={night.image} alt={soon ? 'Coming soon' : night.title} loading="lazy" decoding="async" />
-        {!buyable && <span className="event-ticket-flag">{status}</span>}
+        {!buyable && !ended && <span className="event-ticket-flag">{status}</span>}
 
         {/* Phones: the art area doubles as the ticket face — date and prices. */}
         <div className="event-ticket-face">
