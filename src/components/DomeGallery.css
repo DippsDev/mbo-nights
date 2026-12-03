@@ -33,16 +33,24 @@ main.sphere-main {
   background: var(--overlay-blur-color, #120f17);
 }
 
-/* Page-open ease-in: individual scale/opacity props so JS transforms are untouched. */
-@keyframes dome-ease-in {
-  from {
-    opacity: 0;
-    scale: 0.6;
-  }
+/* Page-open reveal: one flat cover fades once the photos are decoded (data-ready, set in DomeGallery.tsx),
+   so the globe never appears half-loaded and the phone only fades a single layer. */
+main.sphere-main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: var(--overlay-blur-color, #120f17);
+  transition: opacity 0.9s ease-out, visibility 0s 0.9s;
+}
+
+.sphere-root[data-ready] main.sphere-main::after {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .stage {
-  animation: dome-ease-in 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   width: 100%;
   height: 100%;
   display: grid;
@@ -257,7 +265,7 @@ body.dg-scroll-lock {
   .stage {
     contain: layout size;
     perspective: calc(var(--radius) * 0.7);
-    transform: translateY(-6vh);
+    transform: translateY(-6svh); /* svh: vh changes as the mobile URL bar hides, which jolted the globe mid-spin. */
   }
 
   .overlay {

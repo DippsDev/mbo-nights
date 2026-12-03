@@ -248,7 +248,7 @@ export default function DomeGallery({
             warmClip(src);
           }
         });
-    }, 1200);
+    }, 2000); // After the page-open reveal, so clip downloads do not stutter it on phones.
     return () => window.clearTimeout(id);
   }, [items, segments]);
 
@@ -366,6 +366,38 @@ export default function DomeGallery({
     applyTransform(rotationRef.current.x, rotationRef.current.y);
   }, []);
 
+  // Reveal once the visible photos are decoded, so the fade never shows blank tiles.
+  // Capped at 2.5s so a slow network still gets the globe.
+  const revealedAtRef = useRef<number | null>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let done = false;
+    const reveal = () => {
+      if (done) return;
+      done = true;
+      requestAnimationFrame(() => {
+        root.setAttribute('data-ready', '');
+        revealedAtRef.current = performance.now();
+      });
+    };
+    const decode = (img: HTMLImageElement) => img.decode().catch(() => {});
+    let waits: Promise<unknown>[];
+    if (sprite) {
+      const img = new Image();
+      img.src = sprite.src;
+      waits = [decode(img)];
+    } else {
+      waits = Array.from(root.querySelectorAll<HTMLImageElement>('.item:not([style*="visibility: hidden"]) img')).map(decode);
+    }
+    void Promise.all(waits).then(reveal);
+    const id = window.setTimeout(reveal, 2500);
+    return () => {
+      done = true;
+      window.clearTimeout(id);
+    };
+  }, [sprite]);
+
   // Slow idle spin; holds still while dragging, gliding, with a photo open, or scrolled off screen.
   useEffect(() => {
     if (!autoSpinSpeedDeg) return;
@@ -378,7 +410,11 @@ export default function DomeGallery({
       const dt = Math.min(now - last, 64) / 1000;
       last = now;
       if (onScreen && !draggingRef.current && !inertiaRAF.current && !openingRef.current) {
-        const y = wrapAngleSigned(rotationRef.current.y + autoSpinSpeedDeg * dt);
+        // Page-open spin-in from the moment of reveal: starts 6x faster, eases to idle over 1.5s. Same per-frame work as idle.
+        const shown = revealedAtRef.current;
+        const t = shown == null ? 0 : Math.min((now - shown) / 1500, 1);
+        const boost = 1 + 5 * (1 - t) ** 3;
+        const y = wrapAngleSigned(rotationRef.current.y + autoSpinSpeedDeg * boost * dt);
         rotationRef.current = { ...rotationRef.current, y };
         applyTransform(rotationRef.current.x, y);
       }
