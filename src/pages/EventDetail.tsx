@@ -204,7 +204,8 @@ export default function EventDetail() {
                     <span className="tier-ticket-time">{night.time}</span>
                   </div>
                   <div className="tier-ticket-body">
-                    <h2 className="tier-ticket-name">{live?.name ?? tier.name}</h2>
+                    {/* Free entry has one tier, so its name ("General") adds nothing. */}
+                    {!free && <h2 className="tier-ticket-name">{live?.name ?? tier.name}</h2>}
                     <p className="tier-ticket-left">
                       {free
                         ? 'No ticket needed'

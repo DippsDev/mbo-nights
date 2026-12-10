@@ -562,6 +562,7 @@ video {
   display: grid;
   gap: 0.7rem;
   margin: 1.4rem 0 2rem;
+  container-type: inline-size;
 }
 
 /* Event page tiers as tear-off tickets — same stub, perforation and notches as
@@ -5103,6 +5104,37 @@ fieldset.field legend {
   color: var(--acid);
 }
 
+/* Narrow tickets (phones, iPad's side column): the action row drops under the
+   tier name instead of squeezing beside it. */
+@container (max-width: 520px) {
+  /* Text and buttons sit in the two middle rows; the flexible rows above and
+     below split the spare height, so the pair is centred beside the stub. */
+  .tier-ticket {
+    grid-template-columns: var(--stub) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    row-gap: 0.6rem;
+  }
+
+  .tier-ticket-stub {
+    grid-row: 1 / -1;
+  }
+
+  .tier-ticket-body {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 0 0.9rem;
+  }
+
+  .tier-ticket .tier-ticket-buy {
+    grid-column: 2;
+    grid-row: 3;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.8rem 0 0.9rem;
+  }
+}
+
 /* Ticket action buttons (map, menu, reserve) are always icon-only squares, so they line up. */
 .tier-ticket-actions {
   display: flex;
@@ -5404,7 +5436,7 @@ fieldset.field legend {
 
   .menu-ticket-body {
     gap: 0.6rem;
-    padding-top: 0.9rem;
+    padding: 0.9rem 0.9rem 0.3rem;
     padding-bottom: 0.9rem;
   }
 
