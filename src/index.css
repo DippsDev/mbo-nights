@@ -5103,28 +5103,27 @@ fieldset.field legend {
   color: var(--acid);
 }
 
-/* Icon-only map button whenever the ticket itself is narrow (phones, iPad's side column). */
-.tier-ticket {
-  container-type: inline-size;
+/* Ticket action buttons (map, menu, reserve) are always icon-only squares, so they line up. */
+.tier-ticket-actions {
+  display: flex;
+  gap: 0.5rem;
 }
 
-@container (max-width: 480px) {
-  .tier-ticket-map .map-long {
-    display: none;
-  }
+.tier-ticket-map .map-long {
+  display: none;
+}
 
-  .tier-ticket-buy .tier-ticket-map {
-    width: 2.75rem;
-    min-width: 0;
-    height: 2.75rem;
-    padding: 0;
-  }
+.tier-ticket-buy .tier-ticket-map {
+  width: 2.75rem;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0;
+}
 
-  .tier-ticket-map svg {
-    width: 20px;
-    height: 20px;
-    color: var(--acid);
-  }
+.tier-ticket-map svg {
+  width: 20px;
+  height: 20px;
+  color: var(--acid);
 }
 
 /* ── Event food & drinks: a swipeable deck of tear-off menu tickets ── */
@@ -5576,4 +5575,112 @@ fieldset.field legend {
   50% {
     transform: translateX(4px);
   }
+}
+
+/* Reserve-a-table popup: reuses the menu deck overlay, narrow at every width. */
+.reserve-dialog {
+  background: rgba(7, 7, 7, 0.7);
+}
+
+.reserve-dialog .menu-deck-head {
+  width: var(--deck-w);
+}
+
+.reserve-ticket {
+  width: var(--deck-w);
+  height: auto;
+  user-select: auto;
+  animation: reserve-ticket-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes reserve-ticket-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) rotate(-1.5deg);
+  }
+}
+
+.reserve-ticket-lede {
+  margin: -0.4rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.reserve-ticket .menu-ticket-body ul {
+  gap: 0;
+}
+
+.reserve-line {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 0;
+  border-top: 1px dotted var(--perf);
+  color: var(--cream);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.reserve-ticket li:last-child .reserve-line {
+  border-bottom: 1px dotted var(--perf);
+}
+
+.reserve-line-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--line);
+  color: var(--acid);
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.reserve-line-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.reserve-line-num {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reserve-line-text small {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.reserve-line-go {
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.reserve-line:hover,
+.reserve-line:focus-visible {
+  color: var(--acid);
+  outline: none;
+}
+
+.reserve-line:hover .reserve-line-icon,
+.reserve-line:focus-visible .reserve-line-icon {
+  border-color: var(--acid);
+  background: var(--acid);
+  color: var(--bg);
+}
+
+.reserve-line:hover .reserve-line-go,
+.reserve-line:focus-visible .reserve-line-go {
+  color: var(--acid);
+  transform: translateX(0.25rem);
 }

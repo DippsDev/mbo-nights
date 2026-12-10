@@ -45,7 +45,7 @@ function isoStart(date: string, time: string) {
 }
 
 /** A night with a real date and details — the only kind worth a search listing. */
-const isAnnounced = (n: NightT) => !n.comingSoon && Boolean(isoStart(n.date, n.time))
+const isAnnounced = (n: NightT) => !n.comingSoon && (Boolean(n.ongoing) || Boolean(isoStart(n.date, n.time)))
 
 /** True once the night's date has passed (whole day, Botswana time). */
 function isPast(n: NightT, now = new Date()) {
@@ -138,7 +138,8 @@ export function metaFor(path: string, ticketsLive: boolean): Meta {
       return {
         title: `${night.title} — ${night.date}${venue ? ` at ${venue.name}` : ''} | ${BRAND}`,
         description: `${night.teaser} ${night.date}, ${night.time}${venue ? ` · ${venue.name}, ${venue.city}` : ''}.`,
-        jsonLd: ticketsLive ? eventLd(night, venue) : undefined,
+        // Weekly nights have no single start date, which an Event listing needs.
+        jsonLd: ticketsLive && !night.ongoing ? eventLd(night, venue) : undefined,
         noindex: !ticketsLive,
       }
     }

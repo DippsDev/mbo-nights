@@ -9,6 +9,7 @@ import {
   merchForNight,
   SHOP_OPEN,
 } from '../data'
+import ReserveDialog from '../components/ReserveDialog'
 import MenuDeck from '../components/MenuDeck'
 import { endsAt, startsAt, stubDate } from '../lib/date'
 import { forceMuted, NO_INLINE_VIDEO, useMutedVideoRef } from '../lib/media'
@@ -22,6 +23,7 @@ export default function EventDetail() {
   const [ready, setReady] = useState(false)
   const [videoRef, attachVideo] = useMutedVideoRef()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [reserveOpen, setReserveOpen] = useState(false)
 
   // Falls back to the night's image if the clip or its poster file isn't in public/ yet.
   const [clipFailed, setClipFailed] = useState(false)
@@ -220,10 +222,12 @@ export default function EventDetail() {
                   </div>
                   <div className="tier-ticket-buy">
                     {!free && <span className="tier-ticket-price">P{live?.price ?? tier.price}</span>}
+                    <div className="tier-ticket-actions">
                     {free && venue?.coords && (
                       <a
                         className="btn ghost tier-ticket-map"
                         aria-label={`Find location: ${venue.name}`}
+                        title="Find location"
                         href={googleDirections(venue.coords)}
                         onClick={(e) => directionsFromHere(e, venue.coords!)}
                         target="_blank"
@@ -241,6 +245,7 @@ export default function EventDetail() {
                       <button
                         className="btn ghost tier-ticket-map"
                         aria-label="Drinks menu"
+                        title="Drinks menu"
                         aria-haspopup="dialog"
                         onClick={() => setMenuOpen(true)}
                       >
@@ -251,6 +256,21 @@ export default function EventDetail() {
                         <span className="map-long">Menu</span>
                       </button>
                     )}
+                    {night.reserve && night.reserve.length > 0 && (
+                      <button
+                        className="btn ghost tier-ticket-map"
+                        aria-label="Reserve a table"
+                        title="Reserve a table"
+                        aria-haspopup="dialog"
+                        onClick={() => setReserveOpen(true)}
+                      >
+                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.4">
+                          <path d="M3.5 1.5h2.2l1.1 3-1.5 1a8 8 0 0 0 4.2 4.2l1-1.5 3 1.1v2.2a1.5 1.5 0 0 1-1.6 1.5A11.5 11.5 0 0 1 2 3.1a1.5 1.5 0 0 1 1.5-1.6Z" />
+                        </svg>
+                        <span className="map-long">Reserve</span>
+                      </button>
+                    )}
+                    </div>
                     {!free && <button
                       className="btn"
                       disabled={locked || loading}
@@ -277,6 +297,10 @@ export default function EventDetail() {
           )}
         </div>
       </div>
+
+      {reserveOpen && night.reserve && (
+        <ReserveDialog onClose={() => setReserveOpen(false)} title={night.title} numbers={night.reserve} />
+      )}
 
       {hasMenu && menuOpen && (
         <MenuDeck

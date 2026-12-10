@@ -2,6 +2,8 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 
 /** Splits '19 Sep 2026' into ticket-stub parts without Date string parsing (Safari is strict). */
 export function stubDate(date: string) {
+  // Weekly nights use 'Every Thursday': stub reads EVERY / THU / ONGOING.
+  if (date.startsWith('Every ')) return { day: date.slice(6, 9), month: 'Ongoing', year: '', weekday: 'Every' }
   const [day = '', month = '', year = ''] = date.split(' ')
   const m = MONTHS.indexOf(month.slice(0, 3).toLowerCase())
   const weekday =

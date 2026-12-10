@@ -58,6 +58,10 @@ export type Night = {
    * then delete this flag.
    */
   comingSoon?: boolean
+  /** A weekly night with no end date. Set `date` to e.g. 'Every Thursday'; it stays upcoming and labeled "Ongoing". */
+  ongoing?: boolean
+  /** Table booking phone numbers as shown to customers, e.g. '+267 71 689 421'. Each becomes a call button. */
+  reserve?: string[]
   teaser: string
   tiers: TicketTier[]
   /** Food and drinks sold on the night. The event page hides the menu when this is empty. */
@@ -205,6 +209,10 @@ export const artists: Artist[] = [
   { id: 'artist-07', name: 'MC Bonzah', role: 'MC', bio: '', image: placeholder(' ', 1200, 1500) },
   { id: 'artist-10', name: 'Groove Icons', role: 'DJ', bio: '', image: placeholder(' ', 1200, 1500) },
   { id: 'artist-11', name: 'Whistle God', role: 'Host', bio: '', image: placeholder(' ', 1200, 1500) },
+  // THAPONG THURSDAYS lineup. Bios and photos still to come.
+  { id: 'artist-12', name: 'Buru Vera', role: 'Artist', bio: '', image: placeholder(' ', 1200, 1500) },
+  { id: 'artist-13', name: 'MC Theo', role: 'MC', bio: '', image: placeholder(' ', 1200, 1500) },
+  { id: 'artist-14', name: 'Residents', role: 'DJ', bio: '', image: placeholder(' ', 1200, 1500) },
   // TODO: real roles to come. Photos are cut-outs flattened onto the card colour.
   { id: 'artist-08', name: 'CHAPU', role: 'Artist', bio: '', image: '/img/artists/artist-08.jpg', imagePosition: '50% 0%' },
   { id: 'artist-09', name: 'DOUBLE 0', role: 'Artist', bio: '', image: '/img/artists/artist-09.jpg', imagePosition: '50% 0%' },
@@ -256,6 +264,16 @@ export const venues: Venue[] = [
     coords: '-24.599888,25.939213',
     image: placeholder('RED ROOM', 1600, 1000),
     blurb: 'Red Room at Setlhoa Retail Park, turned red for the night.',
+  },
+  {
+    id: 'venue-06',
+    name: 'Thapong Cafe & Deli',
+    type: 'restaurant',
+    city: 'Gaborone',
+    address: 'Thapong Visual Arts Centre, Plot 10144, Village',
+    coords: '-24.625152,25.919488',
+    image: placeholder('THAPONG CAFE & DELI', 1600, 1000, '161616', 'c9a27a'),
+    blurb: 'Thapong Cafe & Deli in the Village — Thursday nights with MBO Rasta on the decks.',
   },
 ]
 
@@ -321,6 +339,36 @@ export const nights: Night[] = [
           { name: 'Olmeca Gold', price: 1100 },
           { name: 'Jameson Whiskey', price: 1100 },
           { name: 'Tequila + Hennessy VS', price: 2000 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'night-05',
+    title: 'THAPONG THURSDAYS',
+    artistIds: ['artist-01', 'artist-12', 'artist-13', 'artist-14'],
+    venueId: 'venue-06',
+    date: 'Every Thursday',
+    time: '16:00',
+    ongoing: true,
+    reserve: ['+267 396 0846', '+267 71 689 421', '+267 75 189 107'],
+    image: placeholder(' ', 1800, 1200, '161616', 'c9a27a'),
+    // Thapong venue clip; its last second fades into its first so the loop has no jump.
+    clips: ['/video/nights/night-05-v2.mp4'],
+    onSale: true,
+    teaser:
+      'Free entry every Thursday at Thapong Cafe & Deli, Village. MBO Rasta on the decks, with music by Buru Vera, MC Theo and the Residents.',
+    tiers: [
+      { id: 'general', name: 'General', price: 0, remaining: 80 },
+    ],
+    menu: [
+      {
+        title: 'Thursday deals',
+        tab: 'Deals',
+        kind: 'drinks',
+        items: [
+          { name: 'All beers & ciders', price: 180 },
+          { name: '2 Margaritas + Hubby', price: 250 },
         ],
       },
     ],
@@ -436,7 +484,7 @@ export function merchForNight(nightId: string) {
 
 export function canBuy(night: Night) {
   // A night that has ended is never on sale, even if onSale is still true in the data.
-  return !night.comingSoon && Boolean(night.onSale) && !night.soldOut && Date.now() < endsAt(night.date, night.time, night.endsAt)
+  return !night.comingSoon && Boolean(night.onSale) && !night.soldOut && (Boolean(night.ongoing) || Date.now() < endsAt(night.date, night.time, night.endsAt))
 }
 
 export function nextOpenNight() {
