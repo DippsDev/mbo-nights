@@ -353,8 +353,8 @@ export const nights: Night[] = [
     ongoing: true,
     reserve: ['+267 396 0846', '+267 71 689 421', '+267 75 189 107'],
     image: placeholder(' ', 1800, 1200, '161616', 'c9a27a'),
-    // Thapong venue clip; its last second fades into its first so the loop has no jump.
-    clips: ['/video/nights/night-05-v2.mp4'],
+    // Thapong venue clip, then three MBO Rasta booth clips, crossfaded; the last fades back into the first so the loop has no jump.
+    clips: ['/video/nights/night-05-v3.mp4'],
     onSale: true,
     teaser:
       'Free entry every Thursday at Thapong Cafe & Deli, Village. MBO Rasta on the decks, with music by Buru Vera, MC Theo and the Residents.',
