@@ -24,11 +24,18 @@ const time = (iso: string) =>
     minute: "2-digit",
   });
 
-/** Opens WhatsApp from the staff member's own device to reply to the guest. */
-const whatsappLink = (b: Booking) =>
-  `https://wa.me/267${b.phone}?text=${encodeURIComponent(
-    `Hi ${b.name.split(/\s+/)[0]}, this is MBO about your VIP request ${b.ref} for ${b.title} (${b.partySize} people).`,
-  )}`;
+/** Opens WhatsApp from the staff member's own device with a message for the booking's status. */
+const whatsappLink = (b: Booking, status: BookingStatus = b.status) => {
+  const hi = `Hi ${b.name.split(/\s+/)[0]}, this is MBO.`;
+  const about = `${b.ref} for ${b.title} (${b.partySize} people${b.note ? `, ${b.note}` : ""})`;
+  const text =
+    status === "confirmed"
+      ? `${hi} Your VIP request ${about} is accepted. Show this reference at the door. See you there!`
+      : status === "declined"
+        ? `${hi} Sorry, we can’t fit your VIP request ${about} this time.`
+        : `${hi} We got your VIP request ${about}. We’ll let you know here once it’s accepted or declined.`;
+  return `https://wa.me/267${b.phone}?text=${encodeURIComponent(text)}`;
+};
 
 export default function AdminBookingsPage() {
   return (
@@ -60,12 +67,18 @@ function AdminBookings() {
     return () => window.clearInterval(id);
   }, [refresh]);
 
-  const set = async (ref: string, status: BookingStatus) => {
-    setBusy(ref);
+  /** Saves the status, then opens WhatsApp with the accept/decline message for the admin to send. */
+  const set = async (b: Booking, status: BookingStatus) => {
+    // Open the tab during the click so pop-up blockers allow it; point it at WhatsApp once saved.
+    const tab = window.open("", "_blank");
+    setBusy(b.ref);
     setError("");
     try {
-      await setBookingStatus(ref, status);
+      await setBookingStatus(b.ref, status);
+      if (tab) tab.location.href = whatsappLink(b, status);
+      else window.location.href = whatsappLink(b, status);
     } catch (err) {
+      tab?.close();
       setError(err instanceof TicketError ? err.message : "That didn’t work.");
     }
     setBusy("");
@@ -81,8 +94,8 @@ function AdminBookings() {
         <p className="kicker">Administrator</p>
         <h1 className="display lg">VIP bookings</h1>
         <p className="serif">
-          Requests from the event pages. Contact the guest, then mark the request
-          confirmed or declined. Updates every 30 seconds.
+          Requests from the event pages. Message guest sends a “request received” WhatsApp;
+          Confirm or Decline saves it and opens WhatsApp with the answer to send. Updates every 30 seconds.
         </p>
         <div className="admin-actions admin-bar-row">
           <button className="btn ghost" onClick={refresh}>
@@ -154,7 +167,7 @@ function AdminBookings() {
                     <button
                       className="btn ghost"
                       disabled={busy === b.ref}
-                      onClick={() => void set(b.ref, "confirmed")}
+                      onClick={() => void set(b, "confirmed")}
                     >
                       Confirm
                     </button>
@@ -163,7 +176,7 @@ function AdminBookings() {
                     <button
                       className="btn ghost"
                       disabled={busy === b.ref}
-                      onClick={() => void set(b.ref, "declined")}
+                      onClick={() => void set(b, "declined")}
                     >
                       Decline
                     </button>
