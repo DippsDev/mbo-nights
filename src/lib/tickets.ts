@@ -10,7 +10,8 @@ import type { Session } from '@supabase/supabase-js'
 let client: Promise<typeof import('./supabase')['supabase']> | undefined
 const db = () => (client ??= import('./supabase').then((m) => m.supabase))
 
-export { TICKETS_ENABLED } from './flags'
+import { TICKETS_ENABLED } from './flags'
+export { TICKETS_ENABLED }
 
 const env = import.meta.env
 const PAY_NAME = env.VITE_PAY2CELL_NAME || 'MBO Nights'
@@ -266,6 +267,8 @@ export function useStock() {
   }, [])
 
   useEffect(() => {
+    // Nothing is on sale, so skip the Supabase call; pages fall back to data.ts.
+    if (!TICKETS_ENABLED) return
     reload()
     const onFocus = () => document.visibilityState === 'visible' && reload()
     document.addEventListener('visibilitychange', onFocus)

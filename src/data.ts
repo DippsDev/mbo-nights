@@ -263,7 +263,7 @@ export const venues: Venue[] = [
     address: 'Setlhoa Retail Park',
     coords: '-24.599888,25.939213',
     image: placeholder('RED ROOM', 1600, 1000),
-    blurb: 'Red Room at Setlhoa Retail Park, turned red for the night.',
+    blurb: 'Red Room, a club at Setlhoa Retail Park in Gaborone, turned red for the night when MBO brings live acts and DJs to the floor.',
   },
   {
     id: 'venue-06',

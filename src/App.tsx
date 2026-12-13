@@ -68,7 +68,8 @@ export default function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
             <Route path="/events" element={<Navigate to="/" replace />} />
-            <Route path="/events/:id" element={live(<EventDetail />)} />
+            {/* Always shown so announced nights can be found in search; buying stays locked until tickets go live. */}
+            <Route path="/events/:id" element={<EventDetail />} />
             {/* Photos from a finished night on a spinning globe. */}
             <Route path="/events/:id/night" element={<ViewTheNight />} />
             <Route path="/artists" element={<Artists />} />

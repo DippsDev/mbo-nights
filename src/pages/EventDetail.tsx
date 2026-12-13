@@ -14,6 +14,7 @@ import MenuDeck from '../components/MenuDeck'
 import { endsAt, startsAt, stubDate } from '../lib/date'
 import { forceMuted, NO_INLINE_VIDEO, useMutedVideoRef } from '../lib/media'
 import { MAX_PER_TIER, stockKey, useStock } from '../lib/tickets'
+import { TICKETS_ENABLED } from '../lib/flags'
 
 export default function EventDetail() {
   const { id } = useParams()
@@ -99,7 +100,7 @@ export default function EventDetail() {
   const buy = (tierId: string) => {
     const tier = night.tiers.find((t) => t.id === tierId)
     const live = stock?.[stockKey(night.id, tierId)]
-    if (!tier || !live || !canBuy(night)) return
+    if (!TICKETS_ENABLED || !tier || !live || !canBuy(night)) return
     const inBag = items.find((i) => i.key === `ticket:${night.id}:${tier.id}`)?.qty ?? 0
     const max = Math.min(MAX_PER_TIER, live.remaining)
     if (inBag >= max) {
@@ -154,13 +155,16 @@ export default function EventDetail() {
           )}
         </div>
         <div className="page-hero">
-          <h1 className="sr-only">
-            {night.title} — {night.date}
-            {venue ? ` at ${venue.name}` : ''}
-          </h1>
           <p className="kicker">
             {venue?.type} · {venue?.name}
           </p>
+          <h1 className="event-title">
+            {night.title}
+            <span className="sr-only">
+              {' '}— {night.date}
+              {venue ? ` at ${venue.name}` : ''}
+            </span>
+          </h1>
           {lineup.length > 1 ? (
             <>
               {/* Full list for screen readers and crawlers; sighted visitors get one name at a time. */}
@@ -190,11 +194,12 @@ export default function EventDetail() {
               const live = stock?.[stockKey(night.id, tier.id)]
               const left = live?.remaining ?? 0
               const gone = Boolean(live) && (night.soldOut || left <= 0)
-              const soon = !night.onSale
-              const loading = !live && !soon
-              const locked = soon || gone || !canBuy(night)
               // Free entry: no ticket to buy, so skip stock and the Add button.
               const free = tier.price === 0
+              // Paid tiers wait for ticket sales; free entry never needs them.
+              const soon = !night.onSale || (!TICKETS_ENABLED && !free)
+              const loading = !live && !soon
+              const locked = soon || gone || !canBuy(night)
               return (
                 <article className={`tier-ticket${locked ? ' is-locked' : ''}`} key={tier.id}>
                   <div className="tier-ticket-stub" aria-hidden>

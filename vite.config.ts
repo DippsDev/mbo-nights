@@ -59,16 +59,17 @@ function prerenderMeta(): Plugin {
         const seo = (await server.ssrLoadModule('/src/lib/seoMeta.ts')) as {
           prerenderRoutes: () => string[]
           canonical: (route: string) => string
+          DEFAULT_IMAGE: string
           metaFor: (
             route: string,
             ticketsLive: boolean,
-          ) => { title: string; description: string; noindex?: boolean; jsonLd?: object }
+          ) => { title: string; description: string; noindex?: boolean; jsonLd?: object; image?: string }
           bodyFor: (route: string, ticketsLive: boolean) => string
         }
         const indexed: string[] = []
 
         for (const route of seo.prerenderRoutes()) {
-          const { title, description, noindex, jsonLd } = seo.metaFor(route, ticketsLive)
+          const { title, description, noindex, jsonLd, image } = seo.metaFor(route, ticketsLive)
           const url = seo.canonical(route)
           const set = (html: string, re: RegExp, value: string) => {
             if (!re.test(html)) throw new Error(`prerender-meta: tag not found in index.html: ${re}`)
@@ -84,6 +85,12 @@ function prerenderMeta(): Plugin {
           html = set(html, /(<meta property="og:url" content=")[^"]*(")/, url)
           html = set(html, /(<meta name="twitter:title" content=")[^"]*(")/, title)
           html = set(html, /(<meta name="twitter:description" content=")[^"]*(")/, description)
+          if (image && image !== seo.DEFAULT_IMAGE) {
+            html = set(html, /(<meta property="og:image" content=")[^"]*(")/, image)
+            html = set(html, /(<meta name="twitter:image" content=")[^"]*(")/, image)
+            // The 1200x630 size tags describe only the default image.
+            html = html.replace(/\s*<meta property="og:image:(width|height)"[^>]*>/g, '')
+          }
           if (!html.includes('<div id="root"></div>')) throw new Error('prerender-meta: #root not found')
           html = html.replace('<div id="root"></div>', () => `<div id="root">${seo.bodyFor(route, ticketsLive)}</div>`)
           if (jsonLd) {
@@ -106,10 +113,10 @@ function prerenderMeta(): Plugin {
         if (notFound === template) throw new Error('prerender-meta: could not build 404.html')
         await fs.writeFile(path.join(outDir, '404.html'), notFound)
 
-        const today = new Date().toISOString().slice(0, 10)
+        // No lastmod: pages carry no real edit dates, and a build-date stamp on every URL tells crawlers nothing.
         const sitemap =
           '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-          indexed.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n') +
+          indexed.map((u) => `  <url><loc>${u}</loc></url>`).join('\n') +
           '\n</urlset>\n'
         await fs.writeFile(path.join(outDir, 'sitemap.xml'), sitemap)
         config.logger.info(`prerender-meta: ${seo.prerenderRoutes().length} pages, ${indexed.length} in sitemap`)

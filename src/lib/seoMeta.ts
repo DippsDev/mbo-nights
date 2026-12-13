@@ -12,7 +12,6 @@ import {
   BRAND_TAGLINE,
   canBuy,
   CHANNELS,
-  getArtist,
   getNight,
   getProduct,
   getVenue,
@@ -27,13 +26,28 @@ export const SITE_URL = 'https://www.morebandsontheway.com'
 export const DEFAULT_IMAGE = `${SITE_URL}/og-mbo.png`
 const DEFAULT_TITLE = `${BRAND} — ${BRAND_FULL}`
 
-export type Meta = { title: string; description: string; noindex?: boolean; jsonLd?: object }
+export type Meta = { title: string; description: string; noindex?: boolean; jsonLd?: object; image?: string }
+
+/** Absolute URL for a share image; placeholder data: URLs fall back to the site image. */
+export const shareImage = (src?: string) =>
+  src?.startsWith('/') ? `${SITE_URL}${src}` : src?.startsWith('http') ? src : DEFAULT_IMAGE
 
 type NightT = NonNullable<ReturnType<typeof getNight>>
 type VenueT = NonNullable<ReturnType<typeof getVenue>>
 
 // Private / transactional routes stay out of search results.
 const PRIVATE = /^\/(admin|order|checkout|bag|tickets)(\/|$)/
+
+/** Trim to what Google shows (~160 chars), at a word break. */
+const clip = (t: string, max = 160) =>
+  t.length <= max ? t : `${t.slice(0, max - 1).replace(/\s+\S*$/, '')}…`
+
+const LEGAL_DESC: Record<string, string> = {
+  terms: 'The terms for using the MBO website and buying tickets for MBO live music nights in Gaborone, Botswana.',
+  privacy: 'How MBO collects, uses and protects your details when you buy tickets or browse the MBO website.',
+  tickets: 'MBO ticket and refund policy: how tickets work, what happens if a night is moved or cancelled, and how refunds are handled.',
+  'event-rules': 'House rules for MBO live music nights in Gaborone: entry, age limits, ID, conduct and what you can bring to the venue.',
+}
 
 /** "19 Sep 2026" + "20:00" → "2026-09-19T20:00:00+02:00" (Botswana, CAT). */
 function isoStart(date: string, time: string) {
@@ -93,9 +107,8 @@ function placeLd(venue: VenueT) {
 
 const venueLd = (venue: VenueT) => ({ '@context': 'https://schema.org', ...placeLd(venue), description: venue.blurb })
 
-function eventLd(night: NightT, venue?: VenueT) {
+function eventLd(night: NightT, venue: VenueT | undefined, ticketsLive: boolean) {
   const url = `${SITE_URL}/events/${night.id}`
-  const past = isPast(night)
   return {
     '@context': 'https://schema.org',
     '@type': 'MusicEvent',
@@ -105,13 +118,11 @@ function eventLd(night: NightT, venue?: VenueT) {
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     url,
-    image: [DEFAULT_IMAGE],
+    image: [shareImage(night.image)],
     location: venue ? placeLd(venue) : undefined,
     organizer: { '@type': 'Organization', name: ORG_LD.name, url: ORG_LD.url },
-    // A finished night has nothing to sell; claiming stock would be stale markup.
-    offers: past
-      ? undefined
-      : night.tiers.map((t) => ({
+    // No offers until tickets go live: claiming stock before then would be false markup.
+    offers: !ticketsLive ? undefined : night.tiers.map((t) => ({
           '@type': 'Offer',
           name: t.name,
           price: t.price,
@@ -124,8 +135,8 @@ function eventLd(night: NightT, venue?: VenueT) {
 }
 
 /**
- * @param ticketsLive  whether event pages show the real event (true) or the
- *   "Coming soon" screen (false). Hidden event pages are kept out of search.
+ * @param ticketsLive  whether tickets are on sale. Event pages are indexed either
+ *   way; ticket offers appear in their markup only when this is true.
  */
 export function metaFor(path: string, ticketsLive: boolean): Meta {
   const seg = path.split('/').filter(Boolean)
@@ -136,30 +147,26 @@ export function metaFor(path: string, ticketsLive: boolean): Meta {
     if (night && isAnnounced(night)) {
       const venue = getVenue(night.venueId)
       return {
-        title: `${night.title} — ${night.date}${venue ? ` at ${venue.name}` : ''} | ${BRAND}`,
-        description: `${night.teaser} ${night.date}, ${night.time}${venue ? ` · ${venue.name}, ${venue.city}` : ''}.`,
+        // Long titles get cut off in results; the date goes first since the page says it anyway.
+        title: [`${night.title} — ${night.date}`, night.title]
+          .map((t) => `${t}${venue ? ` at ${venue.name}` : ''} | ${BRAND}`)
+          .find((t, i) => i === 1 || t.length <= 60)!,
+        // Date and venue first, so they survive the trim.
+        description: clip(`${night.date}, ${night.time}${venue ? ` at ${venue.name}, ${venue.city}` : ''}. ${night.teaser}`),
+        image: shareImage(night.image),
         // Weekly nights have no single start date, which an Event listing needs.
-        jsonLd: ticketsLive && !night.ongoing ? eventLd(night, venue) : undefined,
-        noindex: !ticketsLive,
+        // A finished night is no longer an upcoming event; stale Event markup misleads search.
+        jsonLd: !night.ongoing && !isPast(night) ? eventLd(night, venue, ticketsLive) : undefined,
+        // /events/:id/night repeats the event page's meta, so only the event page itself is indexed.
+        noindex: seg.length > 2,
       }
     }
     if (night) {
-      return { title: `Coming soon | ${BRAND}`, description: night.teaser || BRAND_TAGLINE, noindex: true }
-    }
-  }
-  if (seg[0] === 'artists' && seg[1]) {
-    const artist = getArtist(seg[1])
-    if (artist) {
       return {
-        title: `${artist.name} — Live in Gaborone | ${BRAND}`,
-        description: artist.bio,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@type': 'MusicGroup',
-          name: artist.name,
-          description: artist.bio,
-          url: `${SITE_URL}/artists/${artist.id}`,
-        },
+        title: `Coming soon | ${BRAND}`,
+        // Teasers are one-liners; the fixed tail says what the link is when it's shared.
+        description: clip(`${night.teaser || BRAND_TAGLINE} An upcoming MBO live music night in Gaborone, Botswana.`),
+        noindex: true,
       }
     }
   }
@@ -172,6 +179,22 @@ export function metaFor(path: string, ticketsLive: boolean): Meta {
       return {
         title: `${product.name} | ${BRAND} Shop`,
         description: `${product.name} — ${product.drop} from ${BRAND}, P${product.price}.`,
+        image: shareImage(product.image),
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: product.name,
+          description: `${product.drop} from ${BRAND}.`,
+          image: shareImage(product.image),
+          brand: { '@type': 'Brand', name: BRAND },
+          offers: {
+            '@type': 'Offer',
+            price: product.price,
+            priceCurrency: 'BWP',
+            url: `${SITE_URL}/shop/${product.id}`,
+            availability: product.soldOut ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+          },
+        },
       }
     }
   }
@@ -181,13 +204,15 @@ export function metaFor(path: string, ticketsLive: boolean): Meta {
       return {
         title: `${venue.name}, ${venue.city} — Live music venue | ${BRAND}`,
         description: venue.blurb,
+        image: shareImage(venue.image),
         jsonLd: venueLd(venue),
       }
     }
   }
   if (seg[0] === 'legal' && seg[1]) {
     const doc = getLegal(seg[1])
-    if (doc) return { title: `${doc.title} | ${BRAND}`, description: `${doc.title} for ${BRAND} — ${BRAND_FULL}.` }
+    if (doc)
+      return { title: `${doc.title} | ${BRAND}`, description: LEGAL_DESC[doc.slug] ?? `${doc.title} for ${BRAND} — ${BRAND_FULL}.` }
   }
 
   const fixed: Record<string, Omit<Meta, 'noindex'>> = {
@@ -196,10 +221,16 @@ export function metaFor(path: string, ticketsLive: boolean): Meta {
       description:
         'MBO — More Bands On the way — books live music across Botswana, putting rising acts on stages in Gaborone.',
     },
-    artists: { title: `Artists | ${BRAND}`, description: `The artists playing ${BRAND} nights in Gaborone.` },
-    shop: { title: `Shop | ${BRAND}`, description: `${BRAND} merch — tees, caps, prints and night drops.` },
+    artists: {
+      title: `Artists | ${BRAND}`,
+      description: `Meet the bands, DJs, MCs and hosts playing ${BRAND} live music nights in Gaborone, Botswana — Botswana's next wave on real stages.`,
+    },
+    shop: {
+      title: `Shop | ${BRAND}`,
+      description: `${BRAND} merch — tees, caps, prints and limited drops tied to our live music nights in Gaborone. New pieces land here first.`,
+    },
     tickets: { title: `My Tickets | ${BRAND}`, description: `Find your ${BRAND} tickets.` },
-    help: { title: `Help | ${BRAND}`, description: `Get help with your ${BRAND} order or tickets — message us on WhatsApp.` },
+    help: { title: `Help | ${BRAND}`, description: `Get help with your ${BRAND} tickets, orders or a night out — find answers and message the MBO team directly on WhatsApp.` },
     bag: { title: `Bag | ${BRAND}`, description: `Your ${BRAND} bag.` },
     checkout: { title: `Checkout | ${BRAND}`, description: `Checkout for ${BRAND} tickets.` },
     order: { title: `Your Order | ${BRAND}`, description: `Your ${BRAND} order.` },
@@ -262,7 +293,7 @@ export function bodyFor(path: string, ticketsLive: boolean): string {
   let main = `<p>${h(description)}</p>`
   if (path === '/') {
     const upcoming = nights
-      .filter(isAnnounced)
+      .filter((n) => isAnnounced(n) && !isPast(n))
       .map((n) => {
         const v = getVenue(n.venueId)
         return `<li><a href="/events/${n.id}">${h(n.title)}</a> — ${h(n.date)}${v ? `, ${h(v.name)}` : ''}</li>`

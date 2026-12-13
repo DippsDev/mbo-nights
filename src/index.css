@@ -524,6 +524,26 @@ video {
   padding-top: 1.6rem;
 }
 
+.event-title {
+  margin: 0.6rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 8vw, 5.5rem);
+  font-weight: inherit;
+  line-height: 0.95;
+}
+
+/* Under the night title, the lineup steps down to a supporting line. */
+.page-hero .event-title ~ .lineup,
+.page-hero .event-title ~ .lineup-rotate {
+  margin: 0.6rem 0 1.4rem;
+}
+
+.page-hero .event-title ~ .lineup li,
+.page-hero .event-title ~ .lineup-rotate {
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  color: var(--muted);
+}
+
 .lineup {
   display: grid;
   gap: 0.4rem;

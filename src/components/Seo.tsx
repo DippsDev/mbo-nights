@@ -22,7 +22,7 @@ export default function Seo() {
   const { pathname } = useLocation()
 
   useEffect(() => {
-    const { title, description, noindex, jsonLd } = metaFor(pathname, TICKETS_ENABLED)
+    const { title, description, noindex, jsonLd, image = DEFAULT_IMAGE } = metaFor(pathname, TICKETS_ENABLED)
     const url = canonical(pathname)
     document.title = title
     setTag('meta[name="description"]', 'name', 'description', description)
@@ -31,7 +31,8 @@ export default function Seo() {
     setTag('meta[property="og:title"]', 'property', 'og:title', title)
     setTag('meta[property="og:description"]', 'property', 'og:description', description)
     setTag('meta[property="og:url"]', 'property', 'og:url', url)
-    setTag('meta[property="og:image"]', 'property', 'og:image', DEFAULT_IMAGE)
+    setTag('meta[property="og:image"]', 'property', 'og:image', image)
+    setTag('meta[name="twitter:image"]', 'name', 'twitter:image', image)
     setTag('meta[name="twitter:title"]', 'name', 'twitter:title', title)
     setTag('meta[name="twitter:description"]', 'name', 'twitter:description', description)
 
