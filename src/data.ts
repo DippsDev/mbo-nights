@@ -319,6 +319,7 @@ export const nights: Night[] = [
       ...Array.from({ length: 7 }, (_, i) => `/img/nights/night-01/p-${String(i + 1).padStart(2, '0')}.jpg`),
     ],
     onSale: true,
+    soldOut: true,
     teaser:
       'Free entry at Red Room, Setlhoa Retail Park. Hosted by Whistle God, with performances by MBO Rasta, Chapu, Double O, Scrapie, Groove Icons and Dylan The DJ, and MC Bonzah on the mic.',
     tiers: [
