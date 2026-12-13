@@ -43,7 +43,10 @@ function AdminSales() {
     return () => window.clearInterval(id)
   }, [refresh])
 
-  const rows = sales ?? []
+  // Only these events appear on the sales page; matched by title prefix so "THE LOUD HOUSE - ALL WHITE EDITION" counts.
+  const rows = (sales ?? []).filter((r) =>
+    ['FEED THE STREETS', 'THE LOUD HOUSE'].some((t) => r.title.toUpperCase().startsWith(t)),
+  )
   const sold = rows.reduce((n, r) => n + r.sold, 0)
   const held = rows.reduce((n, r) => n + r.held, 0)
   const capacity = rows.reduce((n, r) => n + r.capacity, 0)
