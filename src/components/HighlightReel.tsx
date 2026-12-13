@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { artistsFor, canBuy, getVenue, nights, type Night } from '../data'
 import { endsAt, stubDate } from '../lib/date'
@@ -24,9 +25,13 @@ export default function HighlightReel() {
           <div key={label}>
             <p className="highlights-label">{label}</p>
             <div className="highlights-stack">
-              {list.map((night) => (
-                <EventTicket key={night.id} night={night} stock={stock} />
-              ))}
+              {list.map((night) =>
+                night.allWhite ? (
+                  <AllWhiteTicket key={night.id} night={night} stock={stock} />
+                ) : (
+                  <EventTicket key={night.id} night={night} stock={stock} />
+                ),
+              )}
             </div>
           </div>
         ) : null,
@@ -35,7 +40,34 @@ export default function HighlightReel() {
   )
 }
 
-function EventTicket({ night, stock }: { night: Night; stock: Stock | null }) {
+/** All White: a light copy sits on top and fills in with white each time the ticket scrolls into view. */
+function AllWhiteTicket({ night, stock }: { night: Night; stock: Stock | null }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [inView, setInView] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return
+        // Fill once a third is on screen; reset only when fully off screen, so it never snaps back in view.
+        if (entry.intersectionRatio >= 0.35) setInView(true)
+        else if (!entry.isIntersecting) setInView(false)
+      },
+      { threshold: [0, 0.35] },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <div ref={ref} className={`all-white${inView ? ' is-filling' : ''}`}>
+      <EventTicket night={night} stock={stock} />
+      <EventTicket night={night} stock={stock} light />
+    </div>
+  )
+}
+
+function EventTicket({ night, stock, light }: { night: Night; stock: Stock | null; light?: boolean }) {
   const venue = getVenue(night.venueId)
   const names = artistsFor(night)
     .map((a) => a.name)
@@ -66,7 +98,10 @@ function EventTicket({ night, stock }: { night: Night; stock: Stock | null }) {
   const hasArt = !night.image.startsWith('data:')
 
   return (
-    <article className={`event-ticket${buyable || ended ? '' : ' is-locked'}${soon ? ' is-soon' : ''}`}>
+    <article className={`event-ticket${buyable || ended ? '' : ' is-locked'}${soon ? ' is-soon' : ''}${light ? ' is-light' : ''}`}
+      aria-hidden={light || undefined}
+      inert={light || undefined}
+    >
       <div className="event-ticket-stub">
         <span className="event-ticket-weekday">{soon ? 'Date' : weekday}</span>
         <span className="event-ticket-day">{soon ? 'TBA' : day}</span>

@@ -9,7 +9,8 @@ import {
   merchForNight,
   SHOP_OPEN,
 } from '../data'
-import ReserveDialog from '../components/ReserveDialog'
+import { createPortal } from 'react-dom'
+import ReserveDialog, { usePassDialog } from '../components/ReserveDialog'
 import MenuDeck from '../components/MenuDeck'
 import { endsAt, startsAt, stubDate } from '../lib/date'
 import { forceMuted, NO_INLINE_VIDEO, useMutedVideoRef } from '../lib/media'
@@ -25,6 +26,7 @@ export default function EventDetail() {
   const [videoRef, attachVideo] = useMutedVideoRef()
   const [menuOpen, setMenuOpen] = useState(false)
   const [reserveOpen, setReserveOpen] = useState(false)
+  const [mapOpen, setMapOpen] = useState(false)
 
   // Falls back to the night's image if the clip or its poster file isn't in public/ yet.
   const [clipFailed, setClipFailed] = useState(false)
@@ -67,6 +69,11 @@ export default function EventDetail() {
     const onVis = () => {
       if (document.visibilityState === 'visible') play()
     }
+    // Keep the loop running behind popups: resume any browser pause while the tab is visible.
+    const onPause = () => {
+      if (!document.hidden) play()
+    }
+    video.addEventListener('pause', onPause)
 
     video.addEventListener('loadeddata', markReady)
     video.addEventListener('playing', markReady)
@@ -86,6 +93,7 @@ export default function EventDetail() {
       video.removeEventListener('playing', markReady)
       document.removeEventListener('visibilitychange', onVis)
       window.removeEventListener('pageshow', play)
+      video.removeEventListener('pause', onPause)
     }
   }, [showClip, clip, videoRef])
 
@@ -201,7 +209,17 @@ export default function EventDetail() {
               const loading = !live && !soon
               const locked = soon || gone || !canBuy(night)
               return (
-                <article className={`tier-ticket${locked ? ' is-locked' : ''}`} key={tier.id}>
+                <article className={`tier-ticket${locked ? ' is-locked' : ''}${free && venue?.coords ? ' is-tappable' : ''}`} key={tier.id}>
+                  {/* Free entry: the whole ticket opens the location pass; Menu/Reserve sit above it. */}
+                  {free && venue?.coords && (
+                    <button
+                      type="button"
+                      className="tier-ticket-hit"
+                      aria-label={`Find location: ${venue.name}`}
+                      aria-haspopup="dialog"
+                      onClick={() => setMapOpen(true)}
+                    />
+                  )}
                   <div className="tier-ticket-stub" aria-hidden>
                     <span className="event-ticket-weekday">{when.weekday}</span>
                     <span className="tier-ticket-day">{when.day}</span>
@@ -229,24 +247,6 @@ export default function EventDetail() {
                   <div className="tier-ticket-buy">
                     {!free && <span className="tier-ticket-price">P{live?.price ?? tier.price}</span>}
                     <div className="tier-ticket-actions">
-                    {free && venue?.coords && (
-                      <a
-                        className="btn ghost tier-ticket-map"
-                        aria-label={`Find location: ${venue.name}`}
-                        title="Find location"
-                        href={googleDirections(venue.coords)}
-                        onClick={(e) => directionsFromHere(e, venue.coords!)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.4">
-                          <path d="M8 14.5s4.6-4.3 4.6-8a4.6 4.6 0 0 0-9.2 0c0 3.7 4.6 8 4.6 8Z" />
-                          <circle cx="8" cy="6.4" r="1.6" />
-                        </svg>
-                        {/* Hidden on phones, where the pin alone is the button. */}
-                        <span className="map-long">Find location</span>
-                      </a>
-                    )}
                     {hasMenu && (
                       <button
                         className="btn ghost tier-ticket-map"
@@ -262,7 +262,7 @@ export default function EventDetail() {
                         <span className="map-long">Menu</span>
                       </button>
                     )}
-                    {night.reserve && night.reserve.length > 0 && (
+                    {!night.vip && night.reserve && night.reserve.length > 0 && (
                       <button
                         className="btn ghost tier-ticket-map"
                         aria-label="Reserve a table"
@@ -288,6 +288,21 @@ export default function EventDetail() {
                 </article>
               )
             })}
+            {/* VIP gets its own ticket under entry; booking goes through the reserve numbers. */}
+            {night.vip && night.reserve && night.reserve.length > 0 && (
+              <button type="button" className="tier-ticket tier-ticket-vip" aria-haspopup="dialog" onClick={() => setReserveOpen(true)}>
+                <div className="tier-ticket-stub" aria-hidden>
+                  <span className="event-ticket-weekday">{when.weekday}</span>
+                  <span className="tier-ticket-day">{when.day}</span>
+                  <span className="event-ticket-month">{when.month}</span>
+                  <span className="tier-ticket-time">{night.time}</span>
+                </div>
+                <div className="tier-ticket-body">
+                  <h2 className="tier-ticket-name">VIP</h2>
+                  <p className="tier-ticket-left">Book a space</p>
+                </div>
+              </button>
+            )}
           </div>
 
           {SHOP_OPEN && merch.length > 0 && (
@@ -305,7 +320,16 @@ export default function EventDetail() {
       </div>
 
       {reserveOpen && night.reserve && (
-        <ReserveDialog onClose={() => setReserveOpen(false)} title={night.title} numbers={night.reserve} />
+        <ReserveDialog onClose={() => setReserveOpen(false)} title={night.title} numbers={night.reserve}
+          vip={night.vip}
+          date={night.ongoing ? undefined : night.date}
+          time={night.time}
+          venue={venue?.name}
+        />
+      )}
+
+      {mapOpen && venue?.coords && (
+        <LocationDialog onClose={() => setMapOpen(false)} title={night.title} venue={venue.name} address={venue.address} coords={venue.coords} />
       )}
 
       {hasMenu && menuOpen && (
@@ -364,6 +388,97 @@ const OUT_MS = 400
  * Directions from the visitor's current spot; opens the Google Maps app when installed.
  * Used on iPhone too: Apple Maps can't route in Botswana ("Directions Not Available").
  */
+/** Location pass: same boarding-pass card as the reserve popup, with directions instead of phone lines. */
+function LocationDialog({
+  onClose,
+  title,
+  venue,
+  address,
+  coords,
+}: {
+  onClose: () => void
+  title: string
+  venue: string
+  address?: string
+  coords: string
+}) {
+  const closeRef = usePassDialog(onClose)
+  return createPortal(
+    <div
+      className="menu-deck reserve-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="location-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="menu-deck-head">
+        <p className="kicker" id="location-title">
+          Find location<span className="menu-deck-event"> · {title}</span>
+        </p>
+        <button ref={closeRef} className="btn ghost menu-deck-close" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <div className="reserve-pass-stack">
+        <article className="reserve-pass">
+          <div className="reserve-pass-top">
+            <p className="reserve-pass-route" aria-hidden>
+              <span>YOU</span>
+              <span className="reserve-pass-arrow">→</span>
+              <span>MBO</span>
+            </p>
+            <p className="reserve-pass-sub">Your location<span aria-hidden> • </span>{venue}</p>
+            <dl className="reserve-pass-field">
+              <dt>Venue</dt>
+              <dd>{venue}</dd>
+            </dl>
+            {address && (
+              <div className="reserve-pass-grid">
+                <dl className="reserve-pass-field">
+                  <dt>Address</dt>
+                  <dd>{address}</dd>
+                </dl>
+              </div>
+            )}
+          </div>
+          <div className="reserve-pass-bottom">
+            <h2 className="reserve-pass-label">Get there</h2>
+            <ul>
+              <li>
+                <a
+                  className="reserve-line"
+                  href={googleDirections(coords)}
+                  onClick={(e) => directionsFromHere(e, coords)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="reserve-line-icon" aria-hidden>
+                    <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.4">
+                      <path d="M8 14.5s4.6-4.3 4.6-8a4.6 4.6 0 0 0-9.2 0c0 3.7 4.6 8 4.6 8Z" />
+                      <circle cx="8" cy="6.4" r="1.6" />
+                    </svg>
+                  </span>
+                  <span className="reserve-line-text">
+                    <span className="reserve-line-num">Directions</span>
+                    <small>Google Maps</small>
+                  </span>
+                  <span className="reserve-line-go" aria-hidden>
+                    →
+                  </span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </article>
+      </div>
+      <p className="reserve-pass-foot">Opens turn-by-turn directions from where you are</p>
+    </div>,
+    document.body,
+  )
+}
+
 function googleDirections(coords: string) {
   // No origin = the visitor's current location; dir_action=navigate starts turn-by-turn in the app.
   return `https://www.google.com/maps/dir/?api=1&destination=${coords}&dir_action=navigate`

@@ -62,6 +62,10 @@ export type Night = {
   ongoing?: boolean
   /** Table booking phone numbers as shown to customers, e.g. '+267 71 689 421'. Each becomes a call button. */
   reserve?: string[]
+  /** The reserve button books VIP spaces instead of tables. */
+  vip?: boolean
+  /** All White party: the homepage ticket fades between dark and light on a loop. */
+  allWhite?: boolean
   teaser: string
   tiers: TicketTier[]
   /** Food and drinks sold on the night. The event page hides the menu when this is empty. */
@@ -120,7 +124,7 @@ export const BRAND_BODY =
 export const CHANNELS: { label: string; href: string }[] = [
   { label: 'Instagram', href: '' },
   { label: 'TikTok', href: '' },
-  { label: 'WhatsApp', href: 'https://wa.me/26775362329' },
+  { label: 'WhatsApp', href: 'https://wa.me/26778756059' },
   { label: 'Email', href: '' },
 ]
 
@@ -213,6 +217,10 @@ export const artists: Artist[] = [
   { id: 'artist-12', name: 'Buru Vera', role: 'Artist', bio: '', image: placeholder(' ', 1200, 1500) },
   { id: 'artist-13', name: 'MC Theo', role: 'MC', bio: '', image: placeholder(' ', 1200, 1500) },
   { id: 'artist-14', name: 'Residents', role: 'DJ', bio: '', image: placeholder(' ', 1200, 1500) },
+  // THE LOUD HOUSE lineup. Bios, roles and photos still to come.
+  { id: 'artist-15', name: 'Basho Vision', role: 'Artist', bio: '', image: placeholder(' ', 1200, 1500) },
+  { id: 'artist-16', name: 'Shawn Lee', role: 'Artist', bio: '', image: placeholder(' ', 1200, 1500) },
+  { id: 'artist-17', name: 'MC Moxx', role: 'MC', bio: '', image: placeholder(' ', 1200, 1500) },
   // TODO: real roles to come. Photos are cut-outs flattened onto the card colour.
   { id: 'artist-08', name: 'CHAPU', role: 'Artist', bio: '', image: '/img/artists/artist-08.jpg', imagePosition: '50% 0%' },
   { id: 'artist-09', name: 'DOUBLE 0', role: 'Artist', bio: '', image: '/img/artists/artist-09.jpg', imagePosition: '50% 0%' },
@@ -344,6 +352,28 @@ export const nights: Night[] = [
     ],
   },
   {
+    id: 'night-02',
+    title: 'THE LOUD HOUSE - ALL WHITE EDITION',
+    artistIds: ['artist-15', 'artist-16', 'artist-03', 'artist-01', 'artist-10', 'artist-17'],
+    venueId: 'venue-05',
+    date: '18 Dec 2026',
+    time: '18:00',
+    endsAt: '00:00',
+    // VIP bookings go to MBO Rasta's number (also the MBO WhatsApp line).
+    reserve: ['+267 78 756 059'],
+    vip: true,
+    allWhite: true,
+    image: placeholder(' ', 1800, 1200, '161616', 'f3eee6'),
+    // Muted loop of six FEED THE STREETS gallery clips (v-03, 09, 15, 21, 27, 33) with crossfades; the last fades back into the first so the loop has no jump. The .jpg beside it is the poster frame.
+    clips: ['/video/nights/night-02-v2.mp4'],
+    onSale: true,
+    teaser:
+      'Free entry at Red Room, Setlhoa Retail Park. Theme: All White. Basho Vision, Shawn Lee, Chapu, MBO Rasta and Groove Icons, with MC Moxx on the mic. Tight security.',
+    tiers: [
+      { id: 'general', name: 'General', price: 0, remaining: 80 },
+    ],
+  },
+  {
     id: 'night-05',
     title: 'THAPONG THURSDAYS',
     artistIds: ['artist-01', 'artist-12', 'artist-13', 'artist-14'],
@@ -374,19 +404,6 @@ export const nights: Night[] = [
     ],
   },
   // Placeholder slots until the CEO sends the event list. See `comingSoon` on Night.
-  {
-    id: 'night-02',
-    title: 'Coming soon',
-    artistIds: [],
-    venueId: '',
-    date: '',
-    time: '',
-    image: placeholder(' ', 1800, 1200, '161616', 'f3eee6'),
-    clips: [],
-    comingSoon: true,
-    teaser: 'Next night locking in — lineup, room and date land here first.',
-    tiers: [],
-  },
   {
     id: 'night-03',
     title: 'Coming soon',

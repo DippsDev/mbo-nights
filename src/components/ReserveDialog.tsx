@@ -7,12 +7,18 @@ type Props = {
   title: string
   /** Phone numbers as shown, e.g. '+267 71 689 421'. */
   numbers: string[]
+  /** Book VIP spaces instead of tables. */
+  vip?: boolean
+  /** Shown on the pass, e.g. '18 Dec 2026', '18:00', 'Red Room'. */
+  date?: string
+  time?: string
+  venue?: string
 }
 
 /** WhatsApp chat link with the booking message filled in. */
-const whatsapp = (num: string, title: string) =>
+const whatsapp = (num: string, title: string, what: string) =>
   `https://wa.me/${num.replace(/\D/g, '')}?text=${encodeURIComponent(
-    `Hi, I'd like to book a table for ${title}. I found you on the MBO official website.`,
+    `Hi, I'd like to book ${what} for ${title}. I found you on the MBO official website.`,
   )}`
 
 // Botswana mobiles start with 7 after +267; anything else is a landline with no WhatsApp.
@@ -20,7 +26,119 @@ const whatsapp = (num: string, title: string) =>
 const isMobile = (num: string) => /^2677\d{7}$/.test(num.replace(/\D/g, ''))
 
 /** Table booking numbers in the drinks menu's overlay. Mobiles open a WhatsApp chat; landlines start a call. */
-export default function ReserveDialog({ onClose, title, numbers }: Props) {
+export default function ReserveDialog({ onClose, title, numbers, vip, date, time, venue }: Props) {
+  const what = vip ? 'a VIP space' : 'a table'
+  const closeRef = usePassDialog(onClose)
+
+  // Portal to <body> so it sits above the fixed site nav.
+  return createPortal(
+    <div
+      className="menu-deck reserve-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reserve-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="menu-deck-head">
+        <p className="kicker" id="reserve-title">
+          Reserve {what}<span className="menu-deck-event"> · {title}</span>
+        </p>
+        <button ref={closeRef} className="btn ghost menu-deck-close" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      {/* Boarding-pass card: route header and details above the tear line, booking lines below. */}
+      <div className="reserve-pass-stack">
+        <article className="reserve-pass">
+          <div className="reserve-pass-top">
+            <p className="reserve-pass-route" aria-hidden>
+              <span>MBO</span>
+              <span className="reserve-pass-arrow">→</span>
+              <span>{vip ? 'VIP' : 'TABLE'}</span>
+            </p>
+            <p className="reserve-pass-sub">
+              MBO Nights<span aria-hidden> • </span>
+              {venue ?? 'Gaborone'}
+            </p>
+            <dl className="reserve-pass-field">
+              <dt>Event</dt>
+              <dd>{title}</dd>
+            </dl>
+            <div className="reserve-pass-grid">
+              {date && (
+                <dl className="reserve-pass-field">
+                  <dt>Date</dt>
+                  <dd>{date}</dd>
+                </dl>
+              )}
+              {time && (
+                <dl className="reserve-pass-field">
+                  <dt>Doors</dt>
+                  <dd>{time}</dd>
+                </dl>
+              )}
+              <dl className="reserve-pass-field">
+                <dt>Class</dt>
+                <dd>{vip ? 'VIP' : 'Table'}</dd>
+              </dl>
+            </div>
+          </div>
+          <div className="reserve-pass-bottom">
+            <h2 className="reserve-pass-label">{vip ? 'Book your VIP space' : 'Book your table'}</h2>
+          <ul>
+            {numbers.map((num) => {
+              const wa = isMobile(num)
+              return (
+                <li key={num}>
+                  <a
+                    className="reserve-line"
+                    href={wa ? whatsapp(num, title, what) : `tel:${num.replace(/\s/g, '')}`}
+                    target={wa ? '_blank' : undefined}
+                    rel={wa ? 'noopener noreferrer' : undefined}
+                    aria-label={wa ? `Message ${num} on WhatsApp` : `Call ${num}`}
+                  >
+                    <span className="reserve-line-icon" aria-hidden>
+                      {wa ? <ChatIcon /> : <PhoneIcon />}
+                    </span>
+                    <span className="reserve-line-text">
+                      <span className="reserve-line-num">{num}</span>
+                      <small>{wa ? 'WhatsApp' : 'Call'}</small>
+                    </span>
+                    <span className="reserve-line-go" aria-hidden>
+                      →
+                    </span>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+          </div>
+        </article>
+      </div>
+      <p className="reserve-pass-foot">
+        <span aria-hidden>✓✓</span> WhatsApp opens with your message ready to send
+      </p>
+    </div>,
+    document.body,
+  )
+}
+
+const ChatIcon = () => (
+  <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.4">
+    <path d="M2.5 13.5l.9-2.7A5.8 5.8 0 1 1 5.6 13l-3.1.5Z" />
+  </svg>
+)
+
+const PhoneIcon = () => (
+  <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.4">
+    <path d="M3.5 1.5h2.2l1.1 3-1.5 1a8 8 0 0 0 4.2 4.2l1-1.5 3 1.1v2.2a1.5 1.5 0 0 1-1.6 1.5A11.5 11.5 0 0 1 2 3.1a1.5 1.5 0 0 1 1.5-1.6Z" />
+  </svg>
+)
+
+/** Scroll lock, Escape to close, and focus in/out for pass popups. Returns the close button's ref. */
+export function usePassDialog(onClose: () => void) {
   const closeRef = useRef<HTMLButtonElement>(null)
   // Read through a ref so a new onClose from a parent re-render doesn't re-run the open effect.
   const closeCb = useRef(onClose)
@@ -44,77 +162,5 @@ export default function ReserveDialog({ onClose, title, numbers }: Props) {
       before?.focus()
     }
   }, [])
-
-  // Portal to <body> so it sits above the fixed site nav.
-  return createPortal(
-    <div
-      className="menu-deck reserve-dialog"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="reserve-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div className="menu-deck-head">
-        <p className="kicker" id="reserve-title">
-          Reserve a table<span className="menu-deck-event"> · {title}</span>
-        </p>
-        <button ref={closeRef} className="btn ghost menu-deck-close" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      <article className="menu-ticket reserve-ticket">
-        <div className="menu-ticket-stub" aria-hidden>
-          <span className="menu-ticket-num">{String(numbers.length).padStart(2, '0')}</span>
-          <span className="menu-ticket-of">lines</span>
-          <span className="menu-ticket-side">Tables</span>
-        </div>
-        <div className="menu-ticket-body">
-          <h2 className="menu-ticket-title">Book your table</h2>
-          <p className="reserve-ticket-lede">Tap a line. WhatsApp lines open with your message ready to send.</p>
-          <ul>
-            {numbers.map((num) => {
-              const wa = isMobile(num)
-              return (
-                <li key={num}>
-                  <a
-                    className="reserve-line"
-                    href={wa ? whatsapp(num, title) : `tel:${num.replace(/\s/g, '')}`}
-                    target={wa ? '_blank' : undefined}
-                    rel={wa ? 'noopener noreferrer' : undefined}
-                    aria-label={wa ? `Message ${num} on WhatsApp` : `Call ${num}`}
-                  >
-                    <span className="reserve-line-icon" aria-hidden>
-                      {wa ? <ChatIcon /> : <PhoneIcon />}
-                    </span>
-                    <span className="reserve-line-text">
-                      <span className="reserve-line-num">{num}</span>
-                      <small>{wa ? 'WhatsApp' : 'Call'}</small>
-                    </span>
-                    <span className="reserve-line-go" aria-hidden>
-                      →
-                    </span>
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      </article>
-    </div>,
-    document.body,
-  )
+  return closeRef
 }
-
-const ChatIcon = () => (
-  <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.4">
-    <path d="M2.5 13.5l.9-2.7A5.8 5.8 0 1 1 5.6 13l-3.1.5Z" />
-  </svg>
-)
-
-const PhoneIcon = () => (
-  <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.4">
-    <path d="M3.5 1.5h2.2l1.1 3-1.5 1a8 8 0 0 0 4.2 4.2l1-1.5 3 1.1v2.2a1.5 1.5 0 0 1-1.6 1.5A11.5 11.5 0 0 1 2 3.1a1.5 1.5 0 0 1 1.5-1.6Z" />
-  </svg>
-)

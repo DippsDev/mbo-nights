@@ -1,6 +1,6 @@
 /** Customer support: one WhatsApp number, and how long payment checks should take. */
-export const HELP_WHATSAPP = '26775362329'
-export const HELP_WHATSAPP_DISPLAY = '+267 75 362 329'
+export const HELP_WHATSAPP = '26778756059'
+export const HELP_WHATSAPP_DISPLAY = '+267 78 756 059'
 
 /** Payments should be confirmed within this window; after it, customers are told to get in touch. */
 export const CONFIRM_WITHIN_HOURS = 24
