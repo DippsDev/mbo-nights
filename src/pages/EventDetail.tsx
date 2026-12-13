@@ -242,8 +242,8 @@ export default function EventDetail() {
                 </article>
               )
             })}
-            {/* VIP or table booking gets its own ticket under entry; booking goes through the reserve numbers. */}
-            {night.reserve && night.reserve.length > 0 && (
+            {/* VIP or table booking gets its own ticket under entry; VIP goes through the request form, tables through the reserve numbers. */}
+            {(night.vip || (night.reserve && night.reserve.length > 0)) && (
               <button type="button" className="tier-ticket tier-ticket-vip" aria-haspopup="dialog" onClick={() => setReserveOpen(true)}>
                 <div className="tier-ticket-stub" aria-hidden>
                   <span className="event-ticket-weekday">{when.weekday}</span>
@@ -273,8 +273,8 @@ export default function EventDetail() {
         </div>
       </div>
 
-      {reserveOpen && night.reserve && (
-        <ReserveDialog onClose={() => setReserveOpen(false)} title={night.title} numbers={night.reserve}
+      {reserveOpen && (
+        <ReserveDialog onClose={() => setReserveOpen(false)} title={night.title} eventId={night.id} numbers={night.reserve}
           vip={night.vip}
           date={night.ongoing ? undefined : night.date}
           time={night.time}

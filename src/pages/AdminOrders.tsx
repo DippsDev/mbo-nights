@@ -236,6 +236,9 @@ function AdminOrders() {
           <Link className="btn ghost" to="/admin/sales">
             Sales
           </Link>
+          <Link className="btn ghost" to="/admin/bookings">
+            VIP bookings
+          </Link>
           <button className="btn ghost" onClick={() => void signOut()}>
             Sign out
           </button>

@@ -62,7 +62,7 @@ export type Night = {
   ongoing?: boolean
   /** Table booking phone numbers as shown to customers, e.g. '+267 71 689 421'. Each becomes a call button. */
   reserve?: string[]
-  /** The reserve button books VIP spaces instead of tables. */
+  /** Shows a VIP ticket whose request form goes to /admin/bookings (no phone numbers needed). */
   vip?: boolean
   /** All White party: the homepage ticket fades between dark and light on a loop. */
   allWhite?: boolean
@@ -359,8 +359,7 @@ export const nights: Night[] = [
     date: '18 Dec 2026',
     time: '18:00',
     endsAt: '00:00',
-    // VIP bookings go to MBO Rasta's number (also the MBO WhatsApp line).
-    reserve: ['+267 78 756 059'],
+    // VIP requests go to /admin/bookings, so no staff number is published.
     vip: true,
     allWhite: true,
     image: placeholder(' ', 1800, 1200, '161616', 'f3eee6'),

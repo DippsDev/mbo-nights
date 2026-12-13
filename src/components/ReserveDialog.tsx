@@ -1,13 +1,16 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { requestBooking, TicketError, type Booking } from '../lib/tickets'
 
 type Props = {
   onClose: () => void
   /** Event name, e.g. 'THAPONG THURSDAYS'. */
   title: string
-  /** Phone numbers as shown, e.g. '+267 71 689 421'. */
-  numbers: string[]
-  /** Book VIP spaces instead of tables. */
+  /** Event id, for VIP requests. */
+  eventId: string
+  /** Table phone numbers as shown, e.g. '+267 71 689 421'. Unused for VIP. */
+  numbers?: string[]
+  /** Book VIP spaces through a request form (goes to /admin/bookings) instead of phone numbers. */
   vip?: boolean
   /** Shown on the pass, e.g. '18 Dec 2026', '18:00', 'Red Room'. */
   date?: string
@@ -28,14 +31,14 @@ const whatsapp = (num: string, title: string, what: string) =>
 const isMobile = (num: string) => /^2677\d{7}$/.test(num.replace(/\D/g, ''))
 
 /** Table booking numbers in the drinks menu's overlay. Mobiles open a WhatsApp chat; landlines start a call. */
-export default function ReserveDialog({ onClose, title, numbers, vip, date, time, venue, onMenu }: Props) {
+export default function ReserveDialog({ onClose, title, eventId, numbers = [], vip, date, time, venue, onMenu }: Props) {
   const what = vip ? 'a VIP space' : 'a table'
   const closeRef = usePassDialog(onClose)
 
   // Portal to <body> so it sits above the fixed site nav.
   return createPortal(
     <div
-      className="menu-deck reserve-dialog"
+      className={`menu-deck reserve-dialog${vip ? ' reserve-dialog-vip' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="reserve-title"
@@ -87,8 +90,9 @@ export default function ReserveDialog({ onClose, title, numbers, vip, date, time
               </dl>
             </div>
           </div>
-          <div className="reserve-pass-bottom">
-            <h2 className="reserve-pass-label">{vip ? 'Book your VIP space' : 'Book your table'}</h2>
+          <div className={`reserve-pass-bottom${vip ? ' reserve-pass-flip' : ''}`}>
+            {!vip && <h2 className="reserve-pass-label">Book your table</h2>}
+          {vip && <VipForm eventId={eventId} />}
           <ul>
             {numbers.map((num) => {
               const wa = isMobile(num)
@@ -136,10 +140,83 @@ export default function ReserveDialog({ onClose, title, numbers, vip, date, time
         </article>
       </div>
       <p className="reserve-pass-foot">
-        <span aria-hidden>✓✓</span> WhatsApp opens with your message ready to send
+        {vip ? (
+          'We reply on the number you give us'
+        ) : (
+          <>
+            <span aria-hidden>✓✓</span> WhatsApp opens with your message ready to send
+          </>
+        )}
       </p>
     </div>,
     document.body,
+  )
+}
+
+/** VIP request form: saved for staff in /admin/bookings, who get an email alert. */
+function VipForm({ eventId }: { eventId: string }) {
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [partySize, setPartySize] = useState('2')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [sent, setSent] = useState<Booking | null>(null)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      setSent(await requestBooking({ eventId, name, phone, partySize: Number(partySize), note }))
+    } catch (err) {
+      setError(err instanceof TicketError ? err.message : 'Couldn’t send your request. Try again.')
+    }
+    setBusy(false)
+  }
+
+  if (sent) {
+    return (
+      <p className="serif" role="status">
+        Request sent. Your reference is <strong>{sent.ref}</strong>. We’ll contact you on +267 {sent.phone} to confirm.
+      </p>
+    )
+  }
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <label className="field">
+        <span>Name</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" minLength={2} maxLength={80} required />
+      </label>
+      <label className="field">
+        <span>Cell number</span>
+        <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="71 234 567" required />
+      </label>
+      <label className="field">
+        <span>Party size</span>
+        <input type="number" inputMode="numeric" min={1} max={30} value={partySize} onChange={(e) => setPartySize(e.target.value)} required />
+      </label>
+      <label className="field">
+        <span>Bottle</span>
+        {/* A bottle purchase is required to book; the choice is saved in the booking's note. */}
+        <select value={note} onChange={(e) => setNote(e.target.value)} required>
+          <option value="" disabled>
+            Choose a bottle
+          </option>
+          <option>Hennessy VS</option>
+          <option>Hennessy VSOP</option>
+        </select>
+      </label>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="btn" type="submit" disabled={busy}>
+        {busy ? 'Sending…' : 'Request VIP space'}
+      </button>
+    </form>
   )
 }
 

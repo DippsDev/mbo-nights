@@ -489,20 +489,19 @@ alter default privileges in schema public revoke execute on functions from publi
 -- Mirrors src/data.ts. Edit prices/capacity here (or in Table Editor) —
 -- the database is what checkout charges, not data.ts.
 
-insert into public.events (id, title, date_label, time_label, venue) values
-  ('night-01', 'Ponds Live',        '19 Sep 2026', '20:00', 'The Ponds'),
-  ('night-02', 'House of Habanos',  '03 Oct 2026', '22:00', 'Bull & Bush'),
-  ('night-03', 'Bahama Live',       '17 Oct 2026', '21:00', 'Bahama Lounge'),
-  ('night-04', '50two Sessions',    '31 Oct 2026', '21:30', 'Table50two')
+insert into public.events (id, title, date_label, time_label, venue, on_sale) values
+  ('night-01', 'FEED THE STREETS',  '28 Nov 2026', '16:00', 'Red Room', true),
+  ('night-02', 'THE LOUD HOUSE - ALL WHITE EDITION', '18 Dec 2026', '18:00', 'Red Room', true),
+  -- night-03 / night-04 are "Coming soon" on the site: kept off sale.
+  ('night-03', 'Bahama Live',       '17 Oct 2026', '21:00', 'Bahama Lounge', false),
+  ('night-04', '50two Sessions',    '31 Oct 2026', '21:30', 'Table50two', false)
 on conflict (id) do update set
   title = excluded.title, date_label = excluded.date_label,
-  time_label = excluded.time_label, venue = excluded.venue;
+  time_label = excluded.time_label, venue = excluded.venue, on_sale = excluded.on_sale;
 
 insert into public.ticket_tiers (event_id, id, name, price, capacity) values
-  ('night-01', 'general', 'General', 150,  80),
-  ('night-01', 'vip',     'VIP',     280,  20),
-  ('night-02', 'general', 'General', 150, 180),
-  ('night-02', 'vip',     'VIP',     280,  40),
+  ('night-01', 'general', 'General',   0,  80),
+  ('night-02', 'general', 'General',   0,  80),
   ('night-03', 'general', 'General', 180, 100),
   ('night-03', 'vip',     'VIP',     320,  24),
   ('night-04', 'general', 'General', 160,  60),

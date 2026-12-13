@@ -383,6 +383,55 @@ export async function rejectOrder(ref: string) {
   return toOrder(await call<RawOrder>('admin_reject', { p_ref: ref }))
 }
 
+// ---- VIP bookings ----------------------------------------------------------
+
+export type BookingStatus = 'new' | 'confirmed' | 'declined'
+export type Booking = {
+  ref: string
+  eventId: string
+  title: string
+  name: string
+  phone: string
+  partySize: number
+  note: string | null
+  status: BookingStatus
+  createdAt: string
+  resolvedAt: string | null
+}
+
+/** Sends a VIP request through supabase/functions/create-booking, which also emails staff. */
+export async function requestBooking(input: {
+  eventId: string
+  name: string
+  phone: string
+  partySize: number
+  note: string
+}): Promise<Booking> {
+  const { data, error } = await (await db()).functions.invoke<{ booking?: Booking }>('create-booking', {
+    body: input,
+  })
+  if (error) {
+    let msg = navigator.onLine ? 'Couldn’t send your request. Try again.' : 'You’re offline. Check your connection.'
+    try {
+      const body = await (error as { context?: Response }).context?.json()
+      if (body?.error) msg = body.error
+    } catch {
+      /* not JSON: function not deployed, offline, etc. */
+    }
+    throw new TicketError(msg)
+  }
+  if (!data?.booking) throw new TicketError('Couldn’t send your request. Try again.')
+  return data.booking
+}
+
+export async function listBookings() {
+  return call<Booking[]>('admin_list_bookings')
+}
+
+export async function setBookingStatus(ref: string, status: BookingStatus) {
+  return call<Booking>('admin_set_booking', { p_ref: ref, p_status: status })
+}
+
 export type SalesRow = {
   nightId: string
   title: string

@@ -22,6 +22,7 @@ const MyTickets = lazy(() => import('./pages/MyTickets'))
 const AdminOrders = lazy(() => import('./pages/AdminOrders'))
 const AdminScan = lazy(() => import('./pages/AdminScan'))
 const AdminSales = lazy(() => import('./pages/AdminSales'))
+const AdminBookings = lazy(() => import('./pages/AdminBookings'))
 const Help = lazy(() => import('./pages/Help'))
 const Legal = lazy(() => import('./pages/Legal'))
 const NotFound = lazy(() => import('./pages/NotFound'))
@@ -81,6 +82,7 @@ export default function App() {
             <Route path="/admin/orders" element={<AdminOrders />} />
             <Route path="/admin/scan" element={<AdminScan />} />
             <Route path="/admin/sales" element={<AdminSales />} />
+            <Route path="/admin/bookings" element={<AdminBookings />} />
             <Route path="/venues" element={<Navigate to="/" replace />} />
             <Route path="/venues/:id" element={<VenueDetail />} />
             <Route path="/shop" element={<Shop />} />
