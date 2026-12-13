@@ -5468,99 +5468,38 @@ fieldset.field legend {
 
 /* Cards behind the top one show only the blank ticket shape: their text peeks
    out at an angle and can't be read. It fades in when the card comes to the top. */
-.stack-card .menu-ticket-stub > *,
-.stack-card .menu-ticket-body {
+.stack-card .menu-pass .reserve-pass-top > *,
+.stack-card .menu-pass .reserve-pass-bottom > * {
   transition: opacity 0.2s ease;
 }
 
-.stack-card[aria-hidden='true'] .menu-ticket-stub > *,
-.stack-card[aria-hidden='true'] .menu-ticket-body {
+.stack-card[aria-hidden='true'] .menu-pass .reserve-pass-top > *,
+.stack-card[aria-hidden='true'] .menu-pass .reserve-pass-bottom > * {
   opacity: 0;
 }
 
-/* Same stub, dashed perforation and side notches as .tier-ticket, stood upright. */
-.menu-ticket {
-  --stub: 4.2rem;
-  --notch: 0.75rem;
-  --perf: rgba(243, 238, 230, 0.22);
-  display: grid;
-  grid-template-columns: var(--stub) minmax(0, 1fr);
+/* Menu cards reuse the reserve popup's boarding pass; the price half fills the deck height. */
+.menu-pass {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
-  background: var(--bg-2);
-  color: var(--cream);
-  box-shadow: 0 1.2rem 2.4rem rgba(0, 0, 0, 0.45);
   user-select: none;
-  -webkit-mask:
-    radial-gradient(circle at var(--stub) 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
-    radial-gradient(circle at var(--stub) 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
-    radial-gradient(circle at 100% 50%, transparent calc(var(--notch) * 1.3), #000 calc(var(--notch) * 1.3 + 0.5px));
-  -webkit-mask-composite: source-in;
-  mask:
-    radial-gradient(circle at var(--stub) 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
-    radial-gradient(circle at var(--stub) 100%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)),
-    radial-gradient(circle at 100% 50%, transparent calc(var(--notch) * 1.3), #000 calc(var(--notch) * 1.3 + 0.5px));
-  mask-composite: intersect;
 }
 
-.menu-ticket-stub {
+.menu-pass .reserve-pass-bottom {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 1.2rem 0.4rem;
-  border-right: 2px dashed var(--perf);
-  text-transform: uppercase;
-}
-
-.menu-ticket-num {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 2.2rem;
-  line-height: 0.9;
-  letter-spacing: -0.03em;
-}
-
-.menu-ticket-of {
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-}
-
-.menu-ticket-side {
-  margin-top: auto;
-  padding: 0.5rem 0.3rem;
-  border: 1px solid var(--acid);
-  color: var(--acid);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-}
-
-.menu-ticket-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  min-width: 0;
-  padding: 1.2rem 1.8rem 1.2rem 1.1rem;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
-.menu-ticket-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(1.5rem, 6.5vw, 1.9rem);
-  line-height: 0.95;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  text-wrap: balance;
-  color: var(--copper);
+.menu-pass .reserve-pass-label {
+  margin-bottom: 0.8rem;
 }
 
-.menu-ticket-body ul {
+.menu-pass .reserve-pass-bottom ul {
   display: grid;
   gap: 0.5rem;
   margin: 0;
@@ -5634,10 +5573,8 @@ fieldset.field legend {
   overflow-y: auto;
 }
 
-.menu-deck-list .menu-ticket {
+.menu-deck-list .menu-pass {
   height: auto;
-  min-height: 14rem;
-  box-shadow: none;
 }
 
 /* Short screens: tighten the tickets so the 11-item Food list still fits. */
@@ -5646,13 +5583,16 @@ fieldset.field legend {
     gap: 0.7rem;
   }
 
-  .menu-ticket-body {
-    gap: 0.6rem;
-    padding: 0.9rem 0.9rem 0.3rem;
-    padding-bottom: 0.9rem;
+  .menu-pass .reserve-pass-top,
+  .menu-pass .reserve-pass-bottom {
+    padding: 0.9rem 1.1rem;
   }
 
-  .menu-ticket-body ul {
+  .menu-pass .reserve-pass-sub {
+    margin-bottom: 0.7rem;
+  }
+
+  .menu-pass .reserve-pass-bottom ul {
     gap: 0.25rem;
   }
 
@@ -5823,7 +5763,11 @@ fieldset.field legend {
 
 /* Reserve-a-table popup: reuses the menu deck overlay, narrow at every width. */
 .reserve-dialog {
-  background: rgba(7, 7, 7, 0.7);
+  /* Dark enough that the site nav doesn't show through behind Close. */
+  background: rgba(7, 7, 7, 0.94);
+  /* Short screens: scroll from the top instead of centring the header off-screen. */
+  justify-content: safe center;
+  overflow-y: auto;
   /* No blur: a backdrop filter can freeze the background video under it. */
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -6004,6 +5948,17 @@ fieldset.field legend {
   color: var(--ink);
   text-decoration: none;
   transition: color 0.2s ease;
+}
+
+.reserve-line-menu {
+  width: 100%;
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .reserve-pass li:first-child .reserve-line {

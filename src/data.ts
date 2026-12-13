@@ -364,8 +364,8 @@ export const nights: Night[] = [
     vip: true,
     allWhite: true,
     image: placeholder(' ', 1800, 1200, '161616', 'f3eee6'),
-    // Muted loop of six FEED THE STREETS gallery clips (v-03, 09, 15, 21, 27, 33) with crossfades; the last fades back into the first so the loop has no jump. The .jpg beside it is the poster frame.
-    clips: ['/video/nights/night-02-v2.mp4'],
+    // Muted loop of six FEED THE STREETS gallery clips (v-06, 12, 18, 24, 30, 36) with crossfades; the last fades back into the first so the loop has no jump. The .jpg beside it is the poster frame.
+    clips: ['/video/nights/night-02-v3.mp4'],
     onSale: true,
     teaser:
       'Free entry at Red Room, Setlhoa Retail Park. Theme: All White. Basho Vision, Shawn Lee, Chapu, MBO Rasta and Groove Icons, with MC Moxx on the mic. Tight security.',

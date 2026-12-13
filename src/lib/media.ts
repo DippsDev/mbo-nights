@@ -48,6 +48,7 @@ export function keepPlaying(video: HTMLVideoElement) {
   if (NO_INLINE_VIDEO) return () => {}
   let visible = false
   let last = -1
+  let stuck = 0
   const io = new IntersectionObserver(([entry]) => {
     visible = Boolean(entry?.isIntersecting)
   })
@@ -55,15 +56,20 @@ export function keepPlaying(video: HTMLVideoElement) {
   const timer = window.setInterval(() => {
     if (document.hidden || !visible || !video.currentSrc) {
       last = -1
+      stuck = 0
       return
     }
     forceMuted(video)
     if (video.paused) {
       void video.play().catch(() => undefined)
-    } else if (video.currentTime === last) {
-      // Stuck for a full interval: drop the stalled request and start the loop again.
+    } else if (video.currentTime === last && video.readyState < 3 && ++stuck >= 3) {
+      // Starved of data for three checks: drop the stalled request and start the loop again.
+      // (iPad Safari can hold currentTime still with data buffered; reloading then flashed the poster every 2s.)
+      stuck = 0
       video.load()
       void video.play().catch(() => undefined)
+    } else if (video.currentTime !== last) {
+      stuck = 0
     }
     last = video.currentTime
   }, WATCH_MS)

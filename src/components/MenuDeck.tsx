@@ -69,7 +69,7 @@ export default function MenuDeck({ onClose, title, sections }: Props) {
   const total = sections.length
   const cards = sections.map((section, i) => ({
     id: section.title,
-    content: <MenuTicket section={section} index={i} total={total} />,
+    content: <MenuTicket section={section} index={i} total={total} event={title} />,
   }))
 
   // Portal to <body> so the deck sits above the fixed site nav, not inside the page's layer.
@@ -95,7 +95,7 @@ export default function MenuDeck({ onClose, title, sections }: Props) {
       {reduce ? (
         <div className="menu-deck-list">
           {sections.map((section, i) => (
-            <MenuTicket key={section.title} section={section} index={i} total={total} />
+            <MenuTicket key={section.title} section={section} index={i} total={total} event={title} />
           ))}
         </div>
       ) : (
@@ -146,16 +146,35 @@ export default function MenuDeck({ onClose, title, sections }: Props) {
   )
 }
 
-function MenuTicket({ section, index, total }: { section: MenuSection; index: number; total: number }) {
+/** One menu section as a boarding pass, in the same style as the reserve popup. */
+function MenuTicket({ section, index, total, event }: { section: MenuSection; index: number; total: number; event: string }) {
   return (
-    <article className={`menu-ticket is-${section.kind}`}>
-      <div className="menu-ticket-stub" aria-hidden>
-        <span className="menu-ticket-num">{pad(index + 1)}</span>
-        <span className="menu-ticket-of">/{pad(total)}</span>
-        <span className="menu-ticket-side">{section.kind}</span>
+    <article className="reserve-pass menu-pass">
+      <div className="reserve-pass-top">
+        <p className="reserve-pass-route" aria-hidden>
+          <span>MBO</span>
+          <span className="reserve-pass-arrow">→</span>
+          <span>{section.kind.toUpperCase()}</span>
+        </p>
+        <p className="reserve-pass-sub">
+          MBO Nights<span aria-hidden> • </span>
+          {event}
+        </p>
+        <div className="reserve-pass-grid">
+          <dl className="reserve-pass-field">
+            <dt>Section</dt>
+            <dd>{section.title}</dd>
+          </dl>
+          <dl className="reserve-pass-field">
+            <dt>Card</dt>
+            <dd>
+              {pad(index + 1)}/{pad(total)}
+            </dd>
+          </dl>
+        </div>
       </div>
-      <div className="menu-ticket-body">
-        <h2 className="menu-ticket-title">{section.title}</h2>
+      <div className="reserve-pass-bottom">
+        <h2 className="reserve-pass-label">Prices</h2>
         <ul>
           {section.items.map((item) => (
             <li className={`menu-ticket-item${item.soldOut ? ' is-sold-out' : ''}`} key={item.name}>

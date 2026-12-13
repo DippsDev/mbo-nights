@@ -36,23 +36,6 @@ export default function EventDetail() {
   const poster =
     clip && !posterFailed ? clip.replace(/\.mp4$/i, '.jpg') : night?.image || ''
 
-  // Warm cache as soon as this night has a clip (even before play).
-  useEffect(() => {
-    if (!clip) return
-    const link = document.createElement('link')
-    link.rel = 'preload'
-    link.as = 'video'
-    link.href = clip
-    link.type = 'video/mp4'
-    document.head.appendChild(link)
-    void fetch(clip, { credentials: 'same-origin', priority: 'high' }).catch(
-      () => undefined,
-    )
-    return () => {
-      link.remove()
-    }
-  }, [clip])
-
   useEffect(() => {
     const video = videoRef.current
     if (!video || !showClip || NO_INLINE_VIDEO) return
@@ -247,35 +230,6 @@ export default function EventDetail() {
                   <div className="tier-ticket-buy">
                     {!free && <span className="tier-ticket-price">P{live?.price ?? tier.price}</span>}
                     <div className="tier-ticket-actions">
-                    {hasMenu && (
-                      <button
-                        className="btn ghost tier-ticket-map"
-                        aria-label="Drinks menu"
-                        title="Drinks menu"
-                        aria-haspopup="dialog"
-                        onClick={() => setMenuOpen(true)}
-                      >
-                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.4">
-                          <path d="M4 1.5v5a1.5 1.5 0 0 0 3 0v-5M5.5 1.5v13" />
-                          <path d="M11.5 14.5v-13c-1.7.8-2.5 2.6-2.5 5v2.5h2.5" />
-                        </svg>
-                        <span className="map-long">Menu</span>
-                      </button>
-                    )}
-                    {!night.vip && night.reserve && night.reserve.length > 0 && (
-                      <button
-                        className="btn ghost tier-ticket-map"
-                        aria-label="Reserve a table"
-                        title="Reserve a table"
-                        aria-haspopup="dialog"
-                        onClick={() => setReserveOpen(true)}
-                      >
-                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.4">
-                          <path d="M3.5 1.5h2.2l1.1 3-1.5 1a8 8 0 0 0 4.2 4.2l1-1.5 3 1.1v2.2a1.5 1.5 0 0 1-1.6 1.5A11.5 11.5 0 0 1 2 3.1a1.5 1.5 0 0 1 1.5-1.6Z" />
-                        </svg>
-                        <span className="map-long">Reserve</span>
-                      </button>
-                    )}
                     </div>
                     {!free && <button
                       className="btn"
@@ -288,8 +242,8 @@ export default function EventDetail() {
                 </article>
               )
             })}
-            {/* VIP gets its own ticket under entry; booking goes through the reserve numbers. */}
-            {night.vip && night.reserve && night.reserve.length > 0 && (
+            {/* VIP or table booking gets its own ticket under entry; booking goes through the reserve numbers. */}
+            {night.reserve && night.reserve.length > 0 && (
               <button type="button" className="tier-ticket tier-ticket-vip" aria-haspopup="dialog" onClick={() => setReserveOpen(true)}>
                 <div className="tier-ticket-stub" aria-hidden>
                   <span className="event-ticket-weekday">{when.weekday}</span>
@@ -298,8 +252,8 @@ export default function EventDetail() {
                   <span className="tier-ticket-time">{night.time}</span>
                 </div>
                 <div className="tier-ticket-body">
-                  <h2 className="tier-ticket-name">VIP</h2>
-                  <p className="tier-ticket-left">Book a space</p>
+                  <h2 className="tier-ticket-name">{night.vip ? 'VIP' : 'Table'}</h2>
+                  <p className="tier-ticket-left">{night.vip ? 'Book a space' : 'Book a table'}</p>
                 </div>
               </button>
             )}
@@ -325,6 +279,7 @@ export default function EventDetail() {
           date={night.ongoing ? undefined : night.date}
           time={night.time}
           venue={venue?.name}
+          onMenu={hasMenu ? () => { setReserveOpen(false); setMenuOpen(true) } : undefined}
         />
       )}
 

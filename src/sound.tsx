@@ -26,15 +26,16 @@ export const SOUND_BED_ID = 'mbo-sound-bed'
  */
 /** Plays in this order. The first track must match the <audio> src in index.html. */
 const PLAYLIST = [
-  '/audio/Track001.mp3',
-  '/audio/DippsDevBed.mp3',
-  '/audio/DippsDevBed4.mp3',
-  '/audio/DippsDevBed5.mp3',
-  '/audio/DippsDevBed6.mp3',
-  '/audio/MfanaDipps.mp3',
-  '/audio/SongOfTheYear2026.mp3',
+  '/audio/Track001-v2.mp3',
+  '/audio/DippsDevBed-v2.mp3',
+  '/audio/DippsDevBed4-v2.mp3',
+  '/audio/DippsDevBed5-v2.mp3',
+  '/audio/DippsDevBed6-v2.mp3',
+  '/audio/MfanaDipps-v2.mp3',
+  '/audio/SongOfTheYear2026-v2.mp3',
 ]
-const FILE_VOL = 0.55
+// Tracks are levelled to about -11.5 LUFS; 0.75 keeps the first track as loud as it was at 0.55.
+const FILE_VOL = 0.75
 /** Long, soft rise so the bed arrives instead of slamming in. (iOS ignores volume.) */
 const FADE_IN = 12
 /** Each track eases out over its last few seconds… */

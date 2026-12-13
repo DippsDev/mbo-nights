@@ -13,6 +13,8 @@ type Props = {
   date?: string
   time?: string
   venue?: string
+  /** Opens the drinks menu; shown as the last line when set. */
+  onMenu?: () => void
 }
 
 /** WhatsApp chat link with the booking message filled in. */
@@ -26,7 +28,7 @@ const whatsapp = (num: string, title: string, what: string) =>
 const isMobile = (num: string) => /^2677\d{7}$/.test(num.replace(/\D/g, ''))
 
 /** Table booking numbers in the drinks menu's overlay. Mobiles open a WhatsApp chat; landlines start a call. */
-export default function ReserveDialog({ onClose, title, numbers, vip, date, time, venue }: Props) {
+export default function ReserveDialog({ onClose, title, numbers, vip, date, time, venue, onMenu }: Props) {
   const what = vip ? 'a VIP space' : 'a table'
   const closeRef = usePassDialog(onClose)
 
@@ -113,6 +115,22 @@ export default function ReserveDialog({ onClose, title, numbers, vip, date, time
                 </li>
               )
             })}
+            {onMenu && (
+              <li>
+                <button type="button" className="reserve-line reserve-line-menu" onClick={onMenu}>
+                  <span className="reserve-line-icon" aria-hidden>
+                    <MenuIcon />
+                  </span>
+                  <span className="reserve-line-text">
+                    <span className="reserve-line-num">Drinks menu</span>
+                    <small>See prices</small>
+                  </span>
+                  <span className="reserve-line-go" aria-hidden>
+                    →
+                  </span>
+                </button>
+              </li>
+            )}
           </ul>
           </div>
         </article>
@@ -128,6 +146,13 @@ export default function ReserveDialog({ onClose, title, numbers, vip, date, time
 const ChatIcon = () => (
   <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.4">
     <path d="M2.5 13.5l.9-2.7A5.8 5.8 0 1 1 5.6 13l-3.1.5Z" />
+  </svg>
+)
+
+const MenuIcon = () => (
+  <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.4">
+    <path d="M4 1.5v5a1.5 1.5 0 0 0 3 0v-5M5.5 1.5v13" />
+    <path d="M11.5 14.5v-13c-1.7.8-2.5 2.6-2.5 5v2.5h2.5" />
   </svg>
 )
 
