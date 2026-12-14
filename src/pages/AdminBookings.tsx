@@ -33,7 +33,7 @@ const whatsappLink = (b: Booking, status: BookingStatus = b.status) => {
       ? `${hi} Your VIP request ${about} is accepted. Show this reference at the door. See you there!`
       : status === "declined"
         ? `${hi} Sorry, we can’t fit your VIP request ${about} this time.`
-        : `${hi} We got your VIP request ${about}. We’ll let you know here once it’s accepted or declined.`;
+        : `${hi} We got your VIP request ${about}. A fee must be paid to secure your space. We’ll send the amount and how to pay here, and let you know once it’s accepted or declined.`;
   return `https://wa.me/267${b.phone}?text=${encodeURIComponent(text)}`;
 };
 
@@ -74,7 +74,8 @@ function AdminBookings() {
     setBusy(b.ref);
     setError("");
     try {
-      await setBookingStatus(b.ref, status);
+      const { emailed } = await setBookingStatus(b.ref, status);
+      if (!emailed) setError(`Saved, but no email reached ${b.ref}'s guest. Send the WhatsApp.`);
       if (tab) tab.location.href = whatsappLink(b, status);
       else window.location.href = whatsappLink(b, status);
     } catch (err) {

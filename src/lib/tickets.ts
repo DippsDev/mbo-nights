@@ -392,6 +392,7 @@ export type Booking = {
   title: string
   name: string
   phone: string
+  email: string | null
   partySize: number
   note: string | null
   status: BookingStatus
@@ -404,6 +405,7 @@ export async function requestBooking(input: {
   eventId: string
   name: string
   phone: string
+  email: string
   partySize: number
   note: string
 }): Promise<Booking> {
@@ -428,8 +430,23 @@ export async function listBookings() {
   return call<Booking[]>('admin_list_bookings')
 }
 
+/** Saves the status through supabase/functions/set-booking, which also emails the guest on accept/decline. */
 export async function setBookingStatus(ref: string, status: BookingStatus) {
-  return call<Booking>('admin_set_booking', { p_ref: ref, p_status: status })
+  const { data, error } = await (await db()).functions.invoke<{ booking?: Booking; emailed?: boolean }>('set-booking', {
+    body: { ref, status },
+  })
+  if (error) {
+    let msg = navigator.onLine ? 'That didn’t work. Try again.' : 'You’re offline. Check your connection.'
+    try {
+      const body = await (error as { context?: Response }).context?.json()
+      if (body?.error) msg = body.error
+    } catch {
+      /* not JSON: function not deployed, offline, etc. */
+    }
+    throw new TicketError(msg)
+  }
+  if (!data?.booking) throw new TicketError('That didn’t work. Try again.')
+  return { booking: data.booking, emailed: Boolean(data.emailed) }
 }
 
 export type SalesRow = {

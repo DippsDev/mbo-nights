@@ -95,6 +95,7 @@ function AdminSales() {
             const nCap = n.tiers.reduce((x, t) => x + t.capacity, 0)
             return (
               <article className="product-box sales-night" key={n.id}>
+                {nSold >= nCap && <span className="sold-out-mark">Sold out</span>}
                 <div className="product-box-body">
                   <p className="kicker">
                     {nSold} of {nCap} sold

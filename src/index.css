@@ -3555,6 +3555,22 @@ fieldset.field legend {
 .sales-night {
   display: grid;
   gap: 0.7rem;
+  position: relative;
+}
+
+.sold-out-mark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 9vw, 5rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: currentColor;
+  opacity: 0.12;
+  transform: rotate(-12deg);
+  pointer-events: none;
 }
 
 .sales-night-title {

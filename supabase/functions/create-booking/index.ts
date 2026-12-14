@@ -22,6 +22,7 @@ type Booking = {
   title: string
   name: string
   phone: string
+  email: string
   partySize: number
   note: string | null
 }
@@ -60,6 +61,7 @@ async function alertStaff(b: Booking) {
     `Event: ${b.title}`,
     `Name: ${b.name}`,
     `Phone: +267 ${b.phone}`,
+    `Email: ${b.email}`,
     `Party size: ${b.partySize}`,
     ...(b.note ? [`Note: ${b.note}`] : []),
     '',
@@ -101,6 +103,7 @@ Deno.serve(async (req) => {
     p_event: String(body.eventId ?? ''),
     p_name: String(body.name ?? ''),
     p_phone: String(body.phone ?? ''),
+    p_email: String(body.email ?? ''),
     p_party: Number(body.partySize) || 0,
     p_note: String(body.note ?? ''),
   })

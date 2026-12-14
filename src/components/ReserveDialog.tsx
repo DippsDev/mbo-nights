@@ -157,6 +157,7 @@ export default function ReserveDialog({ onClose, title, eventId, numbers = [], v
 function VipForm({ eventId }: { eventId: string }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [partySize, setPartySize] = useState('2')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -168,7 +169,7 @@ function VipForm({ eventId }: { eventId: string }) {
     setBusy(true)
     setError('')
     try {
-      setSent(await requestBooking({ eventId, name, phone, partySize: Number(partySize), note }))
+      setSent(await requestBooking({ eventId, name, phone, email, partySize: Number(partySize), note }))
     } catch (err) {
       setError(err instanceof TicketError ? err.message : 'Couldn’t send your request. Try again.')
     }
@@ -192,6 +193,10 @@ function VipForm({ eventId }: { eventId: string }) {
       <label className="field">
         <span>Cell number</span>
         <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="71 234 567" required />
+      </label>
+      <label className="field">
+        <span>Email</span>
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={200} required />
       </label>
       <label className="field">
         <span>Party size</span>
