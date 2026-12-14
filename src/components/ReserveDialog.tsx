@@ -195,12 +195,12 @@ function VipForm({ eventId }: { eventId: string }) {
         <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="71 234 567" required />
       </label>
       <label className="field">
-        <span>Email</span>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={200} required />
-      </label>
-      <label className="field">
         <span>Party size</span>
         <input type="number" inputMode="numeric" min={1} max={30} value={partySize} onChange={(e) => setPartySize(e.target.value)} required />
+      </label>
+      <label className="field">
+        <span>Email</span>
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={200} required />
       </label>
       <label className="field">
         <span>Bottle</span>
