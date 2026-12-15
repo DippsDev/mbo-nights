@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { MenuSection } from '../data'
 import CategoryTabs from './CategoryTabs'
-import Stack, { type StackHandle } from './Stack'
+import Stack, { TOUCH, type StackHandle } from './Stack'
 
 type Props = {
   onClose: () => void
@@ -13,16 +13,13 @@ type Props = {
   sections: MenuSection[]
 }
 
-// Touch screens swipe; mouse users drag or click.
-const TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
-
 const pad = (n: number) => String(n).padStart(2, '0')
 const pula = (n: number) => `P${n.toLocaleString('en-US')}`
 
 /**
  * Food & drinks as a deck of tear-off tickets, one per menu section, in the same
  * ticket style as the event's tiers. Pick a category from the pill bar, or swipe,
- * tap or use the arrow keys to move through the deck.
+ * click or use the arrow keys to move through the deck.
  * Mount only while open: unmounting resets the deck to its first ticket.
  */
 export default function MenuDeck({ onClose, title, sections }: Props) {
@@ -124,7 +121,7 @@ export default function MenuDeck({ onClose, title, sections }: Props) {
             }}
           />
           <AnimatePresence>
-            {hint && (
+            {hint && total > 1 && (
               <motion.p
                 className="menu-deck-swipe"
                 aria-hidden
@@ -136,7 +133,7 @@ export default function MenuDeck({ onClose, title, sections }: Props) {
                 <svg className="menu-deck-swipe-icon" viewBox="0 0 24 16" width="22" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M2 8h18M15 3l5 5-5 5" />
                 </svg>
-                {TOUCH ? 'Swipe to see the menu' : 'Drag or tap to see the menu'}
+                {TOUCH ? 'Scroll down · swipe for next' : 'Drag or tap to see the menu'}
               </motion.p>
             )}
           </AnimatePresence>

@@ -5475,7 +5475,7 @@ fieldset.field legend {
 /* Phones: a third row of tabs takes its height from the deck. */
 @media (max-width: 759px) {
   .menu-deck:has(.cat-tabs li:nth-child(7)) {
-    --deck-h: min(30rem, calc(100svh - 18rem));
+    --deck-h: min(36rem, calc(100svh - 15.5rem));
   }
 }
 
@@ -5522,7 +5522,7 @@ fieldset.field legend {
   position: absolute;
   inset: 0;
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .stack-card {
@@ -5689,6 +5689,44 @@ fieldset.field legend {
   }
 }
 
+/* Phones: give the height to the list. The header shrinks to the section name. */
+@media (max-width: 759px), (max-height: 500px) {
+  .menu-pass {
+    /* The outline filter would redraw the whole card on every scroll frame. */
+    filter: none;
+  }
+
+  .menu-pass .reserve-pass-route,
+  .menu-pass .reserve-pass-sub,
+  .menu-pass .reserve-pass-label {
+    display: none;
+  }
+
+  .menu-pass .reserve-pass-grid {
+    margin-top: 0;
+  }
+
+  .menu-pass .reserve-pass-top,
+  .menu-pass .reserve-pass-bottom {
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--line);
+  }
+
+  .menu-pass .reserve-pass-top {
+    border-bottom: 0;
+  }
+
+  .menu-pass .reserve-pass-bottom {
+    border-top: 0;
+    padding-bottom: 0;
+  }
+
+  .menu-pass .reserve-pass-bottom ul {
+    flex: 1;
+    align-content: start;
+  }
+}
+
 /* ── Menu category tabs: a perforated ticket strip, one cell per row ── */
 .cat-tabs {
   --perf: rgba(243, 238, 230, 0.22);
@@ -5739,6 +5777,16 @@ fieldset.field legend {
     align-items: flex-start;
     gap: 0.2rem;
     padding: 0.55rem 0.8rem 0.5rem;
+  }
+
+  /* Three rows of tabs: one line each, so the list keeps the height. */
+  .cat-tabs ul:has(li:nth-child(7)) button {
+    align-items: center;
+    padding: 0.7rem 0.3rem;
+  }
+
+  .cat-tabs ul:has(li:nth-child(7)) .cat-tabs-num {
+    display: none;
   }
 }
 

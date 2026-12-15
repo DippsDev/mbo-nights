@@ -3,9 +3,13 @@ import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 
 
 /*
  * Swipeable card stack, adapted from React Bits "Stack" (reactbits.dev).
- * Drag the top card past `sensitivity` px, or tap it, to send it to the back.
+ * Drag the top card sideways past `sensitivity` px, or click it, to send it to the back.
+ * Up and down is left to the card's own scrolling.
  * The last card in `order` is the one on top.
  */
+
+// Touch screens swipe; mouse users drag or click.
+export const TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
 export type StackCard = { id: string; content: ReactNode }
 export type StackHandle = { next: () => void; prev: () => void; bringToTop: (id: string) => void }
@@ -84,26 +88,23 @@ function DragCard({
   children: ReactNode
 }) {
   const x = useMotionValue(0)
-  const y = useMotionValue(0)
   // Gentle tilt so the text stays readable while dragging.
-  const rotateX = useTransform(y, [-120, 120], [18, -18])
   const rotateY = useTransform(x, [-120, 120], [-18, 18])
   const dragged = useRef(false)
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
-    if (Math.abs(info.offset.x) > sensitivity || Math.abs(info.offset.y) > sensitivity) {
+    if (Math.abs(info.offset.x) > sensitivity) {
       onSendToBack()
     }
     x.set(0)
-    y.set(0)
   }
 
   return (
     <motion.div
       className="stack-drag"
-      style={{ x, y, rotateX, rotateY, pointerEvents: active ? 'auto' : 'none' }}
-      drag={active}
-      dragConstraints={{ top: 0, right: 0, bottom: 0, left: 0 }}
+      style={{ x, rotateY, pointerEvents: active ? 'auto' : 'none' }}
+      drag={active ? 'x' : false}
+      dragConstraints={{ right: 0, left: 0 }}
       dragElastic={0.6}
       whileTap={active ? { cursor: 'grabbing' } : undefined}
       onDragStart={() => {
@@ -116,7 +117,8 @@ function DragCard({
           dragged.current = false
           return
         }
-        if (active) onSendToBack()
+        // On touch, a tap is often a finger stopping the scroll.
+        if (active && !TOUCH) onSendToBack()
       }}
     >
       {children}
