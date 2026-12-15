@@ -4751,6 +4751,41 @@ fieldset.field legend {
   flex-wrap: wrap;
 }
 
+/* Phones: VIP booking cards put one fact per line and the buttons in an even grid. */
+@media (max-width: 699px) {
+  .booking-card.admin-order {
+    gap: 0.7rem;
+  }
+
+  .booking-line {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .booking-line .booking-sep {
+    display: none;
+  }
+
+  .booking-name {
+    font-size: 1.05rem;
+    color: var(--cream);
+    overflow-wrap: anywhere;
+  }
+
+  .orders-page .booking-card .admin-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  /* Message guest, and a lone Confirm or Decline, take the full row. */
+  .booking-card .admin-actions .btn:first-child,
+  .booking-card .admin-actions .btn:nth-child(2):last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Keep each card's buttons lined up along the bottom edge. */
 .orders-page .admin-order > .admin-actions:last-child,
 .orders-page .admin-order > .admin-confirm:last-child {

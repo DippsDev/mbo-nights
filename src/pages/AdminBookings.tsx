@@ -142,17 +142,21 @@ function AdminBookings() {
         ) : (
           <div className="product-boxes admin-list">
             {shown.map((b) => (
-              <article className="product-box admin-order" key={b.ref}>
+              <article className="product-box admin-order booking-card" key={b.ref}>
                 <div className="admin-order-head">
                   <strong>{b.ref}</strong>
                   <span className="tag">{LABEL[b.status]}</span>
                   <strong className="admin-amount">{b.partySize} ppl</strong>
                 </div>
-                <div className="demo-note">
-                  {b.name} · +267 {b.phone}
+                <div className="demo-note booking-line">
+                  <span className="booking-name">{b.name}</span>
+                  <span className="booking-sep"> · </span>
+                  <span>+267 {b.phone}</span>
                 </div>
-                <div className="demo-note">
-                  {b.title} · requested {time(b.createdAt)}
+                <div className="demo-note booking-line">
+                  <span>{b.title}</span>
+                  <span className="booking-sep"> · </span>
+                  <span>requested {time(b.createdAt)}</span>
                 </div>
                 {b.note && <div className="demo-note">“{b.note}”</div>}
                 <div className="admin-actions">
