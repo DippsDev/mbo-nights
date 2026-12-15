@@ -3671,7 +3671,7 @@ fieldset.field legend {
 
 .admin-actions.admin-bar-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
 }
 
 .admin-bar-row .btn {
@@ -3688,6 +3688,11 @@ fieldset.field legend {
 
   .admin-scan span {
     display: none;
+  }
+
+  /* Tight padding so all three buttons fit one row on a 320px phone. */
+  .admin-bar-row .btn {
+    padding-inline: 0.2rem;
   }
 }
 

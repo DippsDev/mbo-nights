@@ -233,9 +233,6 @@ function AdminOrders() {
           <button className="btn ghost" onClick={refresh}>
             Refresh
           </button>
-          <Link className="btn ghost" to="/admin/sales">
-            Sales
-          </Link>
           <Link className="btn ghost" to="/admin/bookings">
             VIP bookings
           </Link>
