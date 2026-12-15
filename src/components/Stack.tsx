@@ -45,6 +45,8 @@ export default function Stack({ cards, width, height, sensitivity = 90, onTopCha
         if (!card) return null
         const depth = order.length - index - 1
         const top = depth === 0
+        // Cards past the sixth share its spot, so a long deck doesn't fan out or shrink away.
+        const fan = Math.min(depth, 5)
         return (
           <DragCard key={id} active={top} sensitivity={sensitivity} onSendToBack={sendToBack}>
             <motion.div
@@ -54,9 +56,9 @@ export default function Stack({ cards, width, height, sensitivity = 90, onTopCha
               // Every card fans out from its bottom edge. Clockwise, so the fan opens
               // to the right, away from the category tabs on the left.
               animate={{
-                rotateZ: depth * 3,
-                scale: 1 - depth * 0.05,
-                y: depth * 10,
+                rotateZ: fan * 3,
+                scale: 1 - fan * 0.05,
+                y: fan * 10,
               }}
               transition={{ type: 'spring', stiffness: 260, damping: 22 }}
               style={{ transformOrigin: '50% 100%' }}

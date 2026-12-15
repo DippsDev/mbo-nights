@@ -5432,6 +5432,13 @@ fieldset.field legend {
   gap: 0.9rem;
 }
 
+/* Phones: a third row of tabs takes its height from the deck. */
+@media (max-width: 759px) {
+  .menu-deck:has(.cat-tabs li:nth-child(7)) {
+    --deck-h: min(30rem, calc(100svh - 18rem));
+  }
+}
+
 /* Wider screens: tabs in a column to the left of the deck. */
 @media (min-width: 760px) {
   .menu-deck {
@@ -5522,6 +5529,30 @@ fieldset.field legend {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Long lists scroll inside the ticket; sideways drags still swipe the deck. */
+.stack-card .menu-pass .reserve-pass-bottom ul {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  padding-bottom: 1.6rem;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 1.6rem), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 1.6rem), transparent);
+}
+
+.menu-ticket-heading {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--acid);
+}
+
+.menu-ticket-heading:not(:first-child) {
+  margin-top: 0.7rem;
 }
 
 .menu-ticket-item {
@@ -5658,7 +5689,8 @@ fieldset.field legend {
   }
 
   /* Bottom perforation only when a second row exists. */
-  .cat-tabs li:nth-child(-n + 3):nth-last-child(n + 4) {
+  .cat-tabs li:nth-child(-n + 3):nth-last-child(n + 4),
+  .cat-tabs li:nth-child(n + 4):nth-child(-n + 6):nth-last-child(n + 4) {
     border-bottom: 2px dashed var(--perf);
   }
 

@@ -10,7 +10,7 @@ import {
   SHOP_OPEN,
 } from '../data'
 import { createPortal } from 'react-dom'
-import ReserveDialog, { usePassDialog } from '../components/ReserveDialog'
+import ReserveDialog, { MenuIcon, usePassDialog } from '../components/ReserveDialog'
 import MenuDeck from '../components/MenuDeck'
 import { endsAt, startsAt, stubDate } from '../lib/date'
 import { forceMuted, NO_INLINE_VIDEO, useMutedVideoRef } from '../lib/media'
@@ -87,6 +87,8 @@ export default function EventDetail() {
   const merch = merchForNight(night.id)
   const when = stubDate(night.date)
   const hasMenu = Boolean(night.menu && night.menu.length > 0)
+  // The entry ticket's popup drops the menu once the night is over.
+  const showMenu = hasMenu && canBuy(night)
 
   const buy = (tierId: string) => {
     const tier = night.tiers.find((t) => t.id === tierId)
@@ -198,7 +200,7 @@ export default function EventDetail() {
                     <button
                       type="button"
                       className="tier-ticket-hit"
-                      aria-label={`Find location: ${venue.name}`}
+                      aria-label={`${showMenu ? 'Location and menu' : 'Find location'}: ${venue.name}`}
                       aria-haspopup="dialog"
                       onClick={() => setMapOpen(true)}
                     />
@@ -279,12 +281,14 @@ export default function EventDetail() {
           date={night.ongoing ? undefined : night.date}
           time={night.time}
           venue={venue?.name}
-          onMenu={hasMenu ? () => { setReserveOpen(false); setMenuOpen(true) } : undefined}
+          onMenu={hasMenu && !night.vip ? () => { setReserveOpen(false); setMenuOpen(true) } : undefined}
         />
       )}
 
       {mapOpen && venue?.coords && (
-        <LocationDialog onClose={() => setMapOpen(false)} title={night.title} venue={venue.name} address={venue.address} coords={venue.coords} />
+        <LocationDialog onClose={() => setMapOpen(false)} title={night.title} venue={venue.name} address={venue.address} coords={venue.coords}
+          onMenu={showMenu ? () => { setMapOpen(false); setMenuOpen(true) } : undefined}
+        />
       )}
 
       {hasMenu && menuOpen && (
@@ -350,12 +354,15 @@ function LocationDialog({
   venue,
   address,
   coords,
+  onMenu,
 }: {
   onClose: () => void
   title: string
   venue: string
   address?: string
   coords: string
+  /** Opens the menu; shown as the last line when set. */
+  onMenu?: () => void
 }) {
   const closeRef = usePassDialog(onClose)
   return createPortal(
@@ -424,6 +431,22 @@ function LocationDialog({
                   </span>
                 </a>
               </li>
+              {onMenu && (
+                <li>
+                  <button type="button" className="reserve-line reserve-line-menu" onClick={onMenu}>
+                    <span className="reserve-line-icon" aria-hidden>
+                      <MenuIcon />
+                    </span>
+                    <span className="reserve-line-text">
+                      <span className="reserve-line-num">Menu</span>
+                      <small>See prices</small>
+                    </span>
+                    <span className="reserve-line-go" aria-hidden>
+                      →
+                    </span>
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         </article>

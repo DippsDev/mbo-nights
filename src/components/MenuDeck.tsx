@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { reducedMotion } from '../lib/motion'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { MenuSection } from '../data'
 import CategoryTabs from './CategoryTabs'
@@ -57,6 +57,12 @@ export default function MenuDeck({ onClose, title, sections }: Props) {
       if (e.key === 'Escape') closeCb.current()
       if (e.key === 'ArrowRight') stack.current?.next()
       if (e.key === 'ArrowLeft') stack.current?.prev()
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        document
+          .querySelector('.stack-card[aria-hidden="false"] .reserve-pass-bottom ul')
+          ?.scrollBy({ top: e.key === 'ArrowDown' ? 80 : -80 })
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => {
@@ -78,14 +84,14 @@ export default function MenuDeck({ onClose, title, sections }: Props) {
       className="menu-deck"
       role="dialog"
       aria-modal="true"
-      aria-label={`${title} drinks menu`}
+      aria-label={`${title} menu`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
       <div className="menu-deck-head">
         <p className="kicker">
-          Drinks<span className="menu-deck-event"> · {title}</span>
+          Menu<span className="menu-deck-event"> · {title}</span>
         </p>
         <button ref={closeRef} className="btn ghost menu-deck-close" onClick={onClose}>
           Close
@@ -177,7 +183,9 @@ function MenuTicket({ section, index, total, event }: { section: MenuSection; in
         <h2 className="reserve-pass-label">Prices</h2>
         <ul>
           {section.items.map((item) => (
-            <li className={`menu-ticket-item${item.soldOut ? ' is-sold-out' : ''}`} key={item.name}>
+            <Fragment key={item.name}>
+            {item.heading && <li className="menu-ticket-heading">{item.heading}</li>}
+            <li className={`menu-ticket-item${item.soldOut ? ' is-sold-out' : ''}`}>
               <span className="menu-ticket-name">
                 {item.name}
                 {item.note && <small>{item.note}</small>}
@@ -187,6 +195,7 @@ function MenuTicket({ section, index, total, event }: { section: MenuSection; in
                 {item.soldOut ? 'Sold out' : item.price != null ? pula(item.price) : '—'}
               </span>
             </li>
+            </Fragment>
           ))}
         </ul>
         {section.note && <p className="menu-ticket-note">{section.note}</p>}

@@ -179,7 +179,7 @@ function VipForm({ eventId }: { eventId: string }) {
   if (sent) {
     return (
       <p className="serif" role="status">
-        Request sent. Your reference is <strong>{sent.ref}</strong>. We’ll contact you on +267 {sent.phone} to confirm.
+        Request sent. Your reference is <strong>{sent.ref}</strong>. We’ll contact you on +267 {sent.phone} to confirm. Please note: 1 bottle allows 4 people inside VIP.
       </p>
     )
   }
@@ -231,7 +231,7 @@ const ChatIcon = () => (
   </svg>
 )
 
-const MenuIcon = () => (
+export const MenuIcon = () => (
   <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.4">
     <path d="M4 1.5v5a1.5 1.5 0 0 0 3 0v-5M5.5 1.5v13" />
     <path d="M11.5 14.5v-13c-1.7.8-2.5 2.6-2.5 5v2.5h2.5" />

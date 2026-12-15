@@ -1,8 +1,9 @@
-// Supabase Edge Function: saves a guest's VIP booking request and emails staff an alert.
+// Supabase Edge Function: saves a guest's VIP booking request, emails staff an
+// alert and emails the guest that it was received.
 //
 // Called by guests (no login). The booking goes through the create_booking SQL
 // function with the anon key, so validation and rate limits live in SQL and no
-// service-role key is needed. The alert is best-effort: if Resend fails, the
+// service-role key is needed. Both emails are best-effort: if Resend fails, the
 // booking is still saved and shows in /admin/bookings.
 //
 // Deploy without JWT checks (guests have no login):
@@ -12,6 +13,8 @@
 //   RESEND_API_KEY      required (shared with send-invoice)
 //   INVOICE_FROM        required, sender (shared with send-invoice)
 //   BOOKING_ALERT_TO    required, comma-separated staff emails
+//   INVOICE_REPLY_TO    optional, where guest replies go (shared with send-invoice)
+//   INVOICE_BUSINESS    optional (default "MBO Nights")
 //   ALLOWED_ORIGIN      optional, same as send-invoice
 //   SITE_URL            optional, for the dashboard link (default https://morebandsontheway.com)
 
@@ -85,6 +88,47 @@ async function alertStaff(b: Booking) {
   if (!res.ok) console.error('[create-booking] resend', res.status, await res.text().catch(() => ''))
 }
 
+/** Anyone can type any address here, so the email carries no guest-written text (name, note). */
+async function emailGuest(b: Booking) {
+  const apiKey = env('RESEND_API_KEY')
+  const from = env('INVOICE_FROM')
+  if (!apiKey || !from) {
+    console.error('[create-booking] guest email skipped: RESEND_API_KEY / INVOICE_FROM not set')
+    return
+  }
+  const replyTo = env('INVOICE_REPLY_TO')
+  const lines = [
+    'Hi,',
+    '',
+    `We received your VIP request for ${b.title}.`,
+    `Reference: ${b.ref}`,
+    `Party size: ${b.partySize}`,
+    '',
+    'Please note: 1 bottle allows 4 people inside VIP.',
+    '',
+    'Your space is not confirmed yet. We’ll contact you with an answer.',
+    '',
+    env('INVOICE_BUSINESS', 'MBO Nights'),
+  ]
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': `booking-${b.ref}-received`,
+    },
+    body: JSON.stringify({
+      from,
+      to: [b.email],
+      ...(replyTo ? { reply_to: replyTo } : {}),
+      subject: `VIP request ${b.ref} received · ${b.title}`,
+      text: lines.join('\n'),
+      html: `<p>${lines.map(esc).join('<br>')}</p>`,
+    }),
+  })
+  if (!res.ok) console.error('[create-booking] resend guest', res.status, await res.text().catch(() => ''))
+}
+
 Deno.serve(async (req) => {
   const cors = corsFor(req)
   const json = reply(cors)
@@ -115,10 +159,9 @@ Deno.serve(async (req) => {
   }
 
   const booking = data as Booking
-  try {
-    await alertStaff(booking)
-  } catch (err) {
-    console.error('[create-booking] alert', err)
+  // Settled, not all: one email failing must not stop the other or lose the booking reply.
+  for (const sent of await Promise.allSettled([alertStaff(booking), emailGuest(booking)])) {
+    if (sent.status === 'rejected') console.error('[create-booking] email', sent.reason)
   }
   return json({ booking })
 })
