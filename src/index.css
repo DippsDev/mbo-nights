@@ -5512,7 +5512,7 @@ fieldset.field legend {
   }
 }
 
-/* Stack: every card sits on the same spot; the last one in the DOM is on top. */
+/* Stack: every card sits on the same spot; z-index (set in Stack.tsx) picks the top one. */
 .stack {
   position: relative;
   perspective: 700px;

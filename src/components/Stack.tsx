@@ -1,5 +1,5 @@
-import { motion, useDragControls, useMotionValue, useTransform, type PanInfo } from 'motion/react'
-import { useImperativeHandle, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react'
+import { animate, motion, useDragControls, useMotionValue, useTransform, type PanInfo } from 'motion/react'
+import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react'
 
 /*
  * Swipeable card stack, adapted from React Bits "Stack" (reactbits.dev).
@@ -44,15 +44,16 @@ export default function Stack({ cards, width, height, sensitivity = 90, onTopCha
 
   return (
     <div className="stack" style={{ width, height }}>
-      {order.map((id, index) => {
-        const card = cards.find((c) => c.id === id)
-        if (!card) return null
+      {/* Fixed DOM order, stacked by z-index: moving the nodes would cut their animations short. */}
+      {cards.map((card) => {
+        const id = card.id
+        const index = order.indexOf(id)
         const depth = order.length - index - 1
         const top = depth === 0
         // Cards past the sixth share its spot, so a long deck doesn't fan out or shrink away.
         const fan = Math.min(depth, 5)
         return (
-          <DragCard key={id} active={top} sensitivity={sensitivity} onSendToBack={sendToBack}>
+          <DragCard key={id} active={top} zIndex={index} sensitivity={sensitivity} onSendToBack={sendToBack}>
             <motion.div
               className="stack-card"
               aria-hidden={!top}
@@ -78,11 +79,13 @@ export default function Stack({ cards, width, height, sensitivity = 90, onTopCha
 
 function DragCard({
   active,
+  zIndex,
   sensitivity,
   onSendToBack,
   children,
 }: {
   active: boolean
+  zIndex: number
   sensitivity: number
   onSendToBack: () => void
   children: ReactNode
@@ -92,6 +95,12 @@ function DragCard({
   const rotateY = useTransform(x, [-120, 120], [-18, 18])
   const dragged = useRef(false)
   const controls = useDragControls()
+  const el = useRef<HTMLDivElement>(null)
+  // Read when the fly-out ends: a tab may have changed the top card by then.
+  const latest = useRef({ active, onSendToBack })
+  useEffect(() => {
+    latest.current = { active, onSendToBack }
+  })
 
   const onPointerDown = (e: PointerEvent) => {
     const list = (e.target as Element).closest('ul')
@@ -102,22 +111,30 @@ function DragCard({
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     if (Math.abs(info.offset.x) > Math.max(sensitivity, Math.abs(info.offset.y))) {
-      onSendToBack()
+      // Clear the deck first, then slide back in behind it.
+      animate(x, Math.sign(info.offset.x) * (el.current?.offsetWidth ?? 320) * 1.05, {
+        duration: 0.18,
+        ease: 'easeOut',
+        onComplete: () => {
+          if (latest.current.active) latest.current.onSendToBack()
+          animate(x, 0, { type: 'spring', stiffness: 260, damping: 30 })
+        },
+      })
     }
-    x.set(0)
+    // Shorter drags spring back to the drag constraints.
   }
 
   return (
     <motion.div
+      ref={el}
       className="stack-drag"
-      style={{ x, rotateY, pointerEvents: active ? 'auto' : 'none' }}
+      style={{ x, rotateY, zIndex, pointerEvents: active ? 'auto' : 'none' }}
       drag={active ? 'x' : false}
       dragListener={false}
       dragControls={controls}
-      dragDirectionLock
       onPointerDown={active ? onPointerDown : undefined}
       dragConstraints={{ right: 0, left: 0 }}
-      dragElastic={0.6}
+      dragElastic={1}
       whileTap={active ? { cursor: 'grabbing' } : undefined}
       onDragStart={() => {
         dragged.current = true
