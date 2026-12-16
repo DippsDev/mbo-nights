@@ -1,10 +1,10 @@
-import { motion, useMotionValue, useTransform, type PanInfo } from 'motion/react'
-import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
+import { motion, useDragControls, useMotionValue, useTransform, type PanInfo } from 'motion/react'
+import { useImperativeHandle, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react'
 
 /*
  * Swipeable card stack, adapted from React Bits "Stack" (reactbits.dev).
  * Drag the top card sideways past `sensitivity` px, or click it, to send it to the back.
- * Up and down is left to the card's own scrolling.
+ * On touch, a list that scrolls only scrolls: swipe from the rest of the card instead.
  * The last card in `order` is the one on top.
  */
 
@@ -91,9 +91,17 @@ function DragCard({
   // Gentle tilt so the text stays readable while dragging.
   const rotateY = useTransform(x, [-120, 120], [-18, 18])
   const dragged = useRef(false)
+  const controls = useDragControls()
+
+  const onPointerDown = (e: PointerEvent) => {
+    const list = (e.target as Element).closest('ul')
+    // A thumb scrolling the list drifts sideways, which would swipe the card away.
+    if (e.pointerType !== 'mouse' && list && list.scrollHeight > list.clientHeight + 1) return
+    controls.start(e)
+  }
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
-    if (Math.abs(info.offset.x) > sensitivity) {
+    if (Math.abs(info.offset.x) > Math.max(sensitivity, Math.abs(info.offset.y))) {
       onSendToBack()
     }
     x.set(0)
@@ -104,6 +112,10 @@ function DragCard({
       className="stack-drag"
       style={{ x, rotateY, pointerEvents: active ? 'auto' : 'none' }}
       drag={active ? 'x' : false}
+      dragListener={false}
+      dragControls={controls}
+      dragDirectionLock
+      onPointerDown={active ? onPointerDown : undefined}
       dragConstraints={{ right: 0, left: 0 }}
       dragElastic={0.6}
       whileTap={active ? { cursor: 'grabbing' } : undefined}

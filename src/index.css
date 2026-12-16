@@ -5571,7 +5571,7 @@ fieldset.field legend {
   list-style: none;
 }
 
-/* Long lists scroll inside the ticket; sideways drags still swipe the deck. */
+/* Long lists scroll inside the ticket; on touch they never swipe the deck (see Stack.tsx). */
 .stack-card .menu-pass .reserve-pass-bottom ul {
   min-height: 0;
   overflow-y: auto;

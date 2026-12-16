@@ -133,7 +133,7 @@ export default function MenuDeck({ onClose, title, sections }: Props) {
                 <svg className="menu-deck-swipe-icon" viewBox="0 0 24 16" width="22" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M2 8h18M15 3l5 5-5 5" />
                 </svg>
-                {TOUCH ? 'Scroll down · swipe for next' : 'Drag or tap to see the menu'}
+                {TOUCH ? 'Scroll the list · tap a tab for more' : 'Drag or tap to see the menu'}
               </motion.p>
             )}
           </AnimatePresence>
