@@ -5441,10 +5441,15 @@ fieldset.field legend {
   justify-content: center;
   gap: 1rem;
   padding: max(1.2rem, env(safe-area-inset-top)) 1.2rem max(1.2rem, env(safe-area-inset-bottom));
-  background: rgba(7, 7, 7, 0.96);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  /* Solid, no blur: blurring the live page under it made slow devices lag. */
+  background: #070707;
   animation: menu-deck-in 0.25s ease both;
+}
+
+/* The menu hides the page, so stop drawing it once the fade-in ends. */
+body:has(> .menu-deck:not(.reserve-dialog)) #root {
+  visibility: hidden;
+  transition: visibility 0s 0.25s;
 }
 
 @keyframes menu-deck-in {
@@ -5530,6 +5535,12 @@ fieldset.field legend {
   height: 100%;
 }
 
+/* Cards past the sixth sit exactly behind it: stop drawing them once they have slid in. */
+.stack-card[data-buried] {
+  visibility: hidden;
+  transition: visibility 0s 0.6s;
+}
+
 /* Cards behind the top one show only the blank ticket shape: their text peeks
    out at an angle and can't be read. It fades in when the card comes to the top. */
 .stack-card .menu-pass .reserve-pass-top > *,
@@ -5549,6 +5560,29 @@ fieldset.field legend {
   width: 100%;
   height: 100%;
   user-select: none;
+}
+
+/* The popup's outline filter would redraw the whole card on every frame, so borders and
+   a ring around each notch draw the outline instead. Two classes: .reserve-pass is set later. */
+.reserve-pass.menu-pass {
+  filter: none;
+}
+
+.menu-pass .reserve-pass-top,
+.menu-pass .reserve-pass-bottom {
+  --ring: transparent var(--notch), var(--line) calc(var(--notch) + 0.5px) calc(var(--notch) + 1.5px), transparent calc(var(--notch) + 2px);
+  border: 1px solid var(--line);
+  background-origin: border-box;
+}
+
+.menu-pass .reserve-pass-top {
+  border-bottom: 0;
+  background-image: radial-gradient(circle at 0 100%, var(--ring)), radial-gradient(circle at 100% 100%, var(--ring));
+}
+
+.menu-pass .reserve-pass-bottom {
+  border-top: 0;
+  background-image: radial-gradient(circle at 0 0, var(--ring)), radial-gradient(circle at 100% 0, var(--ring));
 }
 
 .menu-pass .reserve-pass-bottom {
@@ -5691,11 +5725,6 @@ fieldset.field legend {
 
 /* Phones: give the height to the list. The header shrinks to the section name. */
 @media (max-width: 759px), (max-height: 500px) {
-  .menu-pass {
-    /* The outline filter would redraw the whole card on every scroll frame. */
-    filter: none;
-  }
-
   .menu-pass .reserve-pass-route,
   .menu-pass .reserve-pass-sub,
   .menu-pass .reserve-pass-label {
@@ -5709,15 +5738,9 @@ fieldset.field legend {
   .menu-pass .reserve-pass-top,
   .menu-pass .reserve-pass-bottom {
     padding: 0.9rem 1.1rem;
-    border: 1px solid var(--line);
-  }
-
-  .menu-pass .reserve-pass-top {
-    border-bottom: 0;
   }
 
   .menu-pass .reserve-pass-bottom {
-    border-top: 0;
     padding-bottom: 0;
   }
 
@@ -5905,9 +5928,6 @@ fieldset.field legend {
   /* Short screens: scroll from the top instead of centring the header off-screen. */
   justify-content: safe center;
   overflow-y: auto;
-  /* No blur: a backdrop filter can freeze the background video under it. */
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 .reserve-dialog .menu-deck-head {

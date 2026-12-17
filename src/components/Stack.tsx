@@ -57,6 +57,7 @@ export default function Stack({ cards, width, height, sensitivity = 90, onTopCha
             <motion.div
               className="stack-card"
               aria-hidden={!top}
+              data-buried={depth > 5 || undefined}
               initial={false}
               // Every card fans out from its bottom edge. Clockwise, so the fan opens
               // to the right, away from the category tabs on the left.

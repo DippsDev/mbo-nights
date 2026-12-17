@@ -44,6 +44,7 @@ export default function EventDetail() {
 
     forceMuted(video)
     const play = () => {
+      if (video.dataset.hold) return
       forceMuted(video)
       void video.play().catch(() => undefined)
     }
@@ -79,6 +80,18 @@ export default function EventDetail() {
       video.removeEventListener('pause', onPause)
     }
   }, [showClip, clip, videoRef])
+
+  // The menu covers the whole page, so stop decoding the clip under it: slow devices need the headroom.
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || !menuOpen || NO_INLINE_VIDEO) return
+    video.dataset.hold = 'menu'
+    video.pause()
+    return () => {
+      delete video.dataset.hold
+      void video.play().catch(() => undefined)
+    }
+  }, [menuOpen, videoRef])
 
   if (!night || night.comingSoon) return <Navigate to="/" replace />
 

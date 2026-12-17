@@ -41,7 +41,8 @@ const WATCH_MS = 2000
 /**
  * Watchdog for background loops: while the video is on screen and the tab is visible,
  * restart it if the browser paused it (low power, memory, audio session) or if playback
- * stalled on a slow network. Off-screen pauses by the pages are left alone.
+ * stalled on a slow network. Off-screen pauses by the pages are left alone, and so is a
+ * video marked `data-hold` (covered by the menu).
  */
 export function keepPlaying(video: HTMLVideoElement) {
   // Any play() there opens fullscreen; those pages show the clip as an <img> instead.
@@ -54,7 +55,7 @@ export function keepPlaying(video: HTMLVideoElement) {
   })
   io.observe(video)
   const timer = window.setInterval(() => {
-    if (document.hidden || !visible || !video.currentSrc) {
+    if (document.hidden || !visible || !video.currentSrc || video.dataset.hold) {
       last = -1
       stuck = 0
       return
