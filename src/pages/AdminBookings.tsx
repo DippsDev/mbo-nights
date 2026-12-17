@@ -25,17 +25,20 @@ const time = (iso: string) =>
   });
 
 /** Opens WhatsApp from the staff member's own device with a message for the booking's status. */
-const whatsappLink = (b: Booking, status: BookingStatus = b.status) => {
+const whatsappLink = (b: Booking) => {
   const hi = `Hi ${b.name.split(/\s+/)[0]}, this is MBO.`;
   const about = `${b.ref} for ${b.title} (${b.partySize} people${b.note ? `, ${b.note}` : ""})`;
   const text =
-    status === "confirmed"
+    b.status === "confirmed"
       ? `${hi} Your VIP request ${about} is accepted. Show this reference at the door. See you there!`
-      : status === "declined"
+      : b.status === "declined"
         ? `${hi} Sorry, we can’t fit your VIP request ${about} this time.`
         : `${hi} We got your VIP request ${about}. A fee must be paid to secure your space. We’ll send the amount and how to pay here, and let you know once it’s accepted or declined.`;
   return `https://wa.me/267${b.phone}?text=${encodeURIComponent(text)}`;
 };
+
+/** Outside the component so it scrolls once when the notice appears, not on every refresh. */
+const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "center" });
 
 export default function AdminBookingsPage() {
   return (
@@ -50,6 +53,7 @@ function AdminBookings() {
   const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [saved, setSaved] = useState<{ booking: Booking; emailed: boolean } | null>(null);
 
   const refresh = useCallback(() => {
     listBookings()
@@ -67,19 +71,15 @@ function AdminBookings() {
     return () => window.clearInterval(id);
   }, [refresh]);
 
-  /** Saves the status, then opens WhatsApp with the accept/decline message for the admin to send. */
+  /** Saves the status, then shows a WhatsApp link with the accept/decline message for the admin to send. */
   const set = async (b: Booking, status: BookingStatus) => {
-    // Open the tab during the click so pop-up blockers allow it; point it at WhatsApp once saved.
-    const tab = window.open("", "_blank");
     setBusy(b.ref);
     setError("");
+    setSaved(null);
     try {
       const { emailed } = await setBookingStatus(b.ref, status);
-      if (!emailed) setError(`Saved, but no email reached ${b.ref}'s guest. Send the WhatsApp.`);
-      if (tab) tab.location.href = whatsappLink(b, status);
-      else window.location.href = whatsappLink(b, status);
+      setSaved({ booking: { ...b, status }, emailed });
     } catch (err) {
-      tab?.close();
       setError(err instanceof TicketError ? err.message : "That didn’t work.");
     }
     setBusy("");
@@ -96,7 +96,7 @@ function AdminBookings() {
         <h1 className="display lg">VIP bookings</h1>
         <p className="serif">
           Requests from the event pages. Message guest sends a “request received” WhatsApp;
-          Confirm or Decline saves it and opens WhatsApp with the answer to send. Updates every 30 seconds.
+          Confirm or Decline saves it, then gives you a WhatsApp button to send the answer. Updates every 30 seconds.
         </p>
         <div className="admin-actions admin-bar-row">
           <button className="btn ghost" onClick={refresh}>
@@ -135,6 +135,27 @@ function AdminBookings() {
           <p className="form-error" role="alert">
             {error}
           </p>
+        )}
+
+        {saved && (
+          <div role="status" ref={reveal}>
+            <p className="demo-note">
+              {saved.booking.ref} {LABEL[saved.booking.status].toLowerCase()}.{" "}
+              {saved.emailed
+                ? "The guest was emailed."
+                : "No email reached the guest. Send the WhatsApp."}
+            </p>
+            <div className="admin-actions">
+              <a
+                className="btn"
+                href={whatsappLink(saved.booking)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Send WhatsApp to {saved.booking.name.split(/\s+/)[0]}
+              </a>
+            </div>
+          </div>
         )}
 
         {shown.length === 0 ? (
